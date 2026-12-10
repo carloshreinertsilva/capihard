@@ -69,8 +69,7 @@ class _TelaPartidaState extends State<TelaPartida>
     _ticker = createTicker(_tique)..start();
     final ponte = PonteDeTestes.instancia;
     ponte.estadoExtra = _estadoParaTestes;
-    ponte.comandos
-      ..clear()
+    _meusComandos
       ..['morrer'] = (a) {
         for (var i = 0; i < ((a as num?) ?? 1); i++) {
           _morreu(p.morrer());
@@ -96,7 +95,13 @@ class _TelaPartidaState extends State<TelaPartida>
         return true;
       }
       ..['seguirFantasma'] = (_) => _seguirFantasmaAteOFim();
+    ponte.comandos.addAll(_meusComandos);
   }
+
+  /// Os comandos que esta partida pôs na ponte. Ao sair, só eles saem: a
+  /// tela seguinte (ou a próxima partida) já pode ter posto os seus, e os
+  /// comandos gerais (como `progresso`) ficam.
+  final _meusComandos = <String, Object? Function(Object?)>{};
 
   @override
   void dispose() {
@@ -104,8 +109,11 @@ class _TelaPartidaState extends State<TelaPartida>
     _ticker.dispose();
     _avisoTimer?.cancel();
     _foco.dispose();
-    PonteDeTestes.instancia.estadoExtra = null;
-    PonteDeTestes.instancia.comandos.clear();
+    final ponte = PonteDeTestes.instancia;
+    if (ponte.estadoExtra == _estadoParaTestes) ponte.estadoExtra = null;
+    _meusComandos.forEach((nome, f) {
+      if (identical(ponte.comandos[nome], f)) ponte.comandos.remove(nome);
+    });
     super.dispose();
   }
 
