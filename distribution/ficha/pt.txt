@@ -1,0 +1,21 @@
+Nome: CapiHard
+Subtítulo: Jogo de desviar com a Capi
+Descrição curta: Desvie dos espinhos, pegue as laranjas e chegue à água. Vai morrer muito.
+
+Descrição completa:
+
+A Capi é calma. O brejo, não. No CapiHard você guia uma capivara por fases curtas, cheias de espinhos que vão e voltam, giram, saem do chão e até um jacaré que persegue. Cada fase é um quebra-cabeça de tempo: olhe o ritmo, ache a brecha e vá.
+
+Vai morrer muitas vezes, e tudo bem: a Capi renasce na hora, no último ponto de água.
+
+• 200 fases em 10 mundos, cada mundo com um chefe.
+• Toda fase foi vencida por um robô antes de chegar a você.
+• Joystick flutuante: encoste em qualquer lugar e incline. Prefere arrastar? Também tem.
+• A água salva o ponto: morreu, a Capi volta na hora.
+• Passe sem morrer e ganhe a laranja dourada.
+• Empacou? A Ajuda chega aos poucos: o caminho da Capi-fantasma, uma boia, a lentidão e, por fim, pular a fase.
+• Junte laranjas e troque o visual da Capi.
+• Sem anúncio durante a partida: o intervalo só aparece entre fases vencidas.
+• "Sem anúncios" e "Capi Pro": compras de uma vez só, que voltam com "Restaurar compras".
+• Em português, inglês e espanhol.
+• Sem cadastro: seu progresso fica no aparelho.

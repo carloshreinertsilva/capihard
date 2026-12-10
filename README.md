@@ -70,3 +70,32 @@ encostar na água ou se a boia ficar num lugar perigoso.
 `distribution/ficha/{pt,en,es}.txt`. Cada item da descrição precisa estar em
 `docs/loja/promessas.json`, com a tela onde aparece e os testes que provam
 que funciona; `test/ficha_test.dart` falha se a ficha prometer algo sem teste.
+
+## A Capi
+
+É a mesma Capi do CapiBlocks, em dois jeitos:
+
+- **Dentro da fase, a Capi 3D vista de cima** (`assets/capi3d/`): o modelo
+  3D do CapiBlocks renderizado no Blender com a câmera a 50 graus, em folhas
+  de sprites. Ela corre para cima, para baixo e de lado (o lado espelhado
+  serve para a direita), fica preocupada quando para, triste depois de 8
+  mortes e comemora ao vencer. Para refazer (Blender 5.3, com a pasta do
+  CapiBlocks ao lado, em `../Capiblocks`):
+
+  ```
+  blender -b ../Capiblocks/art/capi/3d/capi_animado.blend -P tool/capi3d/animacoes.py -- art/capi3d/capi_hard.blend
+  blender -b art/capi3d/capi_hard.blend -P tool/capi3d/acessorios.py
+  blender -b art/capi3d/capi_hard.blend -P tool/capi3d/renderizar.py -- <visual> <pasta>   # um por visual
+  python tool/capi3d/folhas.py <pasta>
+  ```
+
+  `animacoes.py` cria a corrida numa cópia (o arquivo do CapiBlocks não
+  muda); `acessorios.py` põe o chapéu de palha e a coroa (modelados ali) e
+  os óculos (do Tripo, do CapiBlocks); `renderizar.py` troca a pelagem
+  (Noturna, Dourada) e liga o acessório do visual. O `.blend` fica fora do
+  git (21 MB).
+- **Nos menus, a Capi pintada de corpo inteiro** (`assets/capi/`), feliz,
+  com o acessório e a pelagem do visual: `python tool/capi/gerar.py`, a
+  partir das pinturas do CapiBlocks.
+
+Nos testes de unidade vale o desenho em código de `lib/jogo/pintura.dart`.

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>CapiHard — protótipo</title>
+<meta name="claude:search" content="Protótipo jogável de um jogo de desviar para celular: uma capivara pega laranjas e atravessa um brejo sem encostar em espinhos que se movem em padrões. Duzentas fases em dez mundos, com fase-chefe, anúncios simulados e ajuda por anúncio recompensado (caminho-fantasma, boia, lentidão e pular fase) (faixas, redemoinhos, rondas, pilões, anéis, chão que espeta, correnteza, jacaré, tempestade e grande final), joystick flutuante como controle padrão, arrasto relativo como opção, contagem de mortes e medalha de fase sem morrer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brincalhão e seco — a capivara calma no jogo mais injusto do brejo.
+   IDEA: um brejo visto de cima; areia é o caminho, água clara é o porto seguro.
+   PICTURE: no menu, a capivara boia numa ilhota cercada de espinhos girando; no jogo, a fase ocupa a tela.
+   COLOUR and TYPE: verde-água fundo, areia, água clara, espinho rosa-vermelho, laranja; Fredoka.
+   LAYOUT: menu com logo em cima, capivara no meio e ações no alcance do polegar. */
+:root{color-scheme:dark;--bg:#0f3b3a;--ink:#fdf6e3;--sand:#f2e6c9;--water:#6fcfc4;--spike:#e8365d;--dark:#14201f;--orange:#ff9a1f;--panel:rgba(9,32,31,.94)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{display:flex;align-items:center;gap:6px;padding:6px 8px;height:54px;flex:none}
+#hud[hidden]{display:none}
+#hud .sp{flex:1}
+.chip{background:rgba(0,0,0,.28);border-radius:999px;padding:6px 11px;font-weight:700;font-size:15px;white-space:nowrap}
+.chip.d{background:var(--spike);color:#fff}
+.chip[hidden]{display:none}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{min-height:48px;padding:8px 16px;border:0;border-radius:16px;background:var(--ink);color:var(--dark);font-weight:700;font-size:17px;box-shadow:0 4px 0 #b9ad90}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b9ad90}
+.btn.ghost{background:rgba(255,255,255,.13);color:var(--ink);box-shadow:none}
+.btn.big{width:100%;min-height:68px;font-size:28px;background:var(--orange);box-shadow:0 5px 0 #a85d00;line-height:1.05}
+.btn.big:active{box-shadow:0 2px 0 #a85d00}
+.btn.big small{display:block;font-size:15px;font-weight:600;opacity:.8}
+.btn.icon{width:44px;min-height:44px;padding:0;font-size:20px}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#stage{position:relative;flex:1;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:14px 16px 18px;overflow:auto;touch-action:pan-y}
+.scr[hidden]{display:none}
+.scr.solid{background:var(--panel)}
+.col{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;flex:1}
+#home .col{justify-content:space-between}
+.logo{text-align:center;margin-top:4vh}
+.logo .t1,.logo .t2{font-weight:700;line-height:.9;letter-spacing:-.5px;text-shadow:0 5px 0 var(--dark)}
+.logo .t1{font-size:min(19vw,84px);color:var(--sand)}
+.logo .t2{font-size:min(19vw,84px);color:var(--orange);transform:rotate(-3deg);display:inline-block}
+.logo .sub{margin-top:10px;font-size:17px;opacity:.85}
+.acts{display:flex;flex-direction:column;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats{text-align:center;font-size:15px;opacity:.8}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h2{margin:0;flex:1;font-size:28px;line-height:1.1}
+h2{font-size:28px;line-height:1.1;margin:0 0 8px}
+p{margin:6px 0 12px}
+.muted{opacity:.78;font-size:15px}
+.wl{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.wc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:18px;padding:12px;background:rgba(255,255,255,.08);border-left:8px solid var(--c)}
+.wc .wn{flex:none;width:44px;height:44px;border-radius:14px;background:var(--c);color:var(--dark);display:grid;place-items:center;font-weight:700;font-size:22px}
+.wc .wt{flex:1}
+.wc .wt b{display:block;font-size:19px;line-height:1.15}
+.wc .wt small{display:block;font-size:14px;opacity:.75}
+.wc .wp{flex:none;width:74px;text-align:right;font-weight:700;font-size:15px}
+.bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c)}
+.wc:disabled{opacity:.42;cursor:default}
+.wc.new .wt b::after{content:" novo";font-size:12px;background:var(--orange);color:var(--dark);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.lv button{position:relative;min-height:62px;border:0;border-radius:14px;background:var(--sand);color:var(--dark);font-weight:700;font-size:24px;line-height:1.05;padding:6px 2px;box-shadow:0 3px 0 #b9a67c}
+.lv button small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv button.done{background:#d7ecd0}
+.lv button.helped{background:#e6dcf3}
+.lv button.skipped{background:#f3d9c4}
+.chip.o::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--orange);margin-right:6px;vertical-align:-1px}
+#bHelp{min-height:40px;padding:4px 12px;font-size:15px;background:#9b8ce0;color:var(--dark);box-shadow:0 3px 0 #5d4fa0}
+#bHelp.pulse{animation:pulse .5s ease-in-out 4 alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+.hrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.hrow div{flex:1}.hrow b{display:block;font-size:17px}.hrow small{display:block;font-size:13px;opacity:.75;line-height:1.3}
+.hrow .btn{flex:none;min-height:44px;font-size:14px;padding:6px 10px;max-width:46%}
+.hrow .btn:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.5);box-shadow:none}
+.adtag{display:inline-block;background:#ffd84a;color:#222;font-weight:700;border-radius:6px;padding:2px 8px;font-size:13px;margin-bottom:10px}
+.adbar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin:14px 0}
+.adbar i{display:block;height:100%;width:0;background:#ffd84a}
+.note{font-size:13px;opacity:.7;margin-top:8px}
+.lv button.gold::after{content:"";position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:var(--orange);box-shadow:inset 0 0 0 2px #5a2a00}
+.lv button:disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);box-shadow:none;cursor:default}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;opacity:.8;align-items:center}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--orange);box-shadow:inset 0 0 0 2px #5a2a00;margin-right:5px;vertical-align:-1px}
+.lbl{font-size:15px;opacity:.85;margin:16px 0 6px}
+.seg{display:flex;background:rgba(0,0,0,.3);border-radius:14px;padding:3px;width:max-content;max-width:100%}
+.seg button{min-height:42px;padding:6px 14px;border:0;border-radius:11px;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--water);color:var(--dark)}
+.card{max-width:420px;width:100%;margin:auto;background:var(--panel);border-radius:22px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.14)}
+th{font-weight:500;opacity:.75}
+td.n,th.n{text-align:right;white-space:nowrap}
+#toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:38px;font-weight:700;color:var(--ink);text-shadow:0 3px 0 var(--dark),0 0 18px rgba(0,0,0,.5);pointer-events:none;opacity:0;transition:opacity .2s;text-align:center;line-height:1.1;width:92%}
+#toast small{display:block;font-size:19px;margin-top:4px;font-weight:500}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud" hidden>
+    <button class="btn ghost icon" id="bPause" aria-label="Pausar">II</button>
+    <span class="chip" id="hLvl"></span>
+    <button class="btn" id="bHelp" hidden aria-label="Ajuda para esta fase">Ajuda</button>
+    <span class="sp"></span>
+    <span class="chip o" id="hCoin" hidden></span>
+    <span class="chip d" id="hDead"></span>
+  </div>
+  <div id="stage">
+    <canvas id="cv" aria-label="Área do jogo"></canvas>
+    <div id="toast"></div>
+
+    <div class="scr" id="home"><div class="col">
+      <div class="logo"><div class="t1">Capi</div><div class="t2">Hard</div><div class="sub">o jogo mais injusto do brejo</div></div>
+      <div class="acts">
+        <button class="btn big" id="bPlay">Jogar<small id="playSub"></small></button>
+        <div class="row2"><button class="btn" id="bWorlds">Mundos</button><button class="btn" id="bSet">Ajustes</button></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div></div>
+
+    <div class="scr solid" id="worlds" hidden><div class="col">
+      <div class="top"><button class="btn ghost icon" data-go="home" aria-label="Voltar">‹</button><h2>Mundos</h2><span class="chip" id="wTot"></span></div>
+      <div class="wl" id="wList"></div>
+    </div></div>
+
+    <div class="scr solid" id="levels" hidden><div class="col">
+      <div class="top"><button class="btn ghost icon" data-go="worlds" aria-label="Voltar aos mundos">‹</button><h2 id="lTitle"></h2></div>
+      <p class="muted" id="lDesc"></p>
+      <div class="lv" id="lvGrid"></div>
+      <div class="legend"><span><i></i>sem morrer</span><span>número: menos mortes</span><span>roxo: com ajuda</span><span>salmão: pulada</span></div>
+    </div></div>
+
+    <div class="scr solid" id="settings" hidden><div class="col">
+      <div class="top"><button class="btn ghost icon" data-go="home" aria-label="Voltar">‹</button><h2>Ajustes</h2></div>
+      <div class="lbl">Controle</div>
+      <div class="seg" id="sCtrl"><button data-v="joy">Joystick</button><button data-v="drag">Arrasto</button></div>
+      <div id="boxJs"><div class="lbl">Tamanho do joystick</div>
+      <div class="seg" id="sJs"><button data-v="0">Pequeno</button><button data-v="1">Médio</button><button data-v="2">Grande</button></div></div>
+      <div id="boxSens"><div class="lbl">Sensibilidade do arrasto</div>
+      <div class="seg" id="sSens"><button data-v="0.8">0,8x</button><button data-v="1.2">1,2x</button><button data-v="1.6">1,6x</button></div></div>
+      <div class="lbl">Vibrar ao morrer</div>
+      <div class="seg" id="sVib"><button data-v="1">Sim</button><button data-v="0">Não</button></div>
+      <div class="lbl">Marcas de morte na fase</div>
+      <div class="seg" id="sMarks"><button data-v="1">Mostrar</button><button data-v="0">Esconder</button></div>
+      <div class="lbl">Protótipo: todas as fases liberadas</div>
+      <div class="seg" id="sTest"><button data-v="1">Sim</button><button data-v="0">Não</button></div>
+      <div class="lbl">Protótipo: sem anúncios (simula a compra)</div>
+      <div class="seg" id="sNoads"><button data-v="1">Sim</button><button data-v="0">Não</button></div>
+      <p class="note" id="adInfo"></p>
+      <div><button class="btn ghost" id="bAdDemo">Ver como fica o anúncio</button></div>
+      <p class="muted" style="margin-top:18px">No computador: setas ou WASD.</p>
+      <div><button class="btn ghost" id="bReset">Apagar progresso</button></div>
+    </div></div>
+
+    <div class="scr" id="pause" hidden style="background:rgba(9,32,31,.6)"><div class="card">
+      <h2>Pausado</h2><p class="muted" id="pInfo"></p>
+      <div class="stack"><button class="btn big" id="bResume">Continuar</button>
+      <button class="btn" id="bPHelp">Ajuda</button>
+      <button class="btn ghost" id="bRestart">Recomeçar a fase</button>
+      <div class="row2"><button class="btn ghost" id="bPLevels">Fases</button><button class="btn ghost" id="bPHome">Início</button></div></div>
+    </div></div>
+
+    <div class="scr" id="wclear" hidden style="background:rgba(9,32,31,.75)"><div class="card">
+      <h2 id="cTitle"></h2><p class="muted" id="cSub"></p>
+      <table><thead><tr><th>Fase</th><th class="n">Mortes</th><th class="n">Tempo</th></tr></thead><tbody id="cBody"></tbody></table>
+      <div class="stack"><button class="btn" id="bDouble"></button><button class="btn big" id="bNextW">Próximo mundo</button><button class="btn ghost" id="bCWorlds">Mundos</button></div>
+    </div></div>
+    <div class="scr" id="help" hidden style="background:rgba(9,32,31,.6)"><div class="card">
+      <h2>Ajuda</h2><p class="muted" id="hInfo"></p>
+      <div id="hList"></div>
+      <div class="stack"><button class="btn big" id="bHBack">Voltar ao jogo</button></div>
+    </div></div>
+
+    <div class="scr" id="ad" hidden style="background:#05110f"><div class="card">
+      <span class="adtag">Anúncio de teste</span>
+      <h2 id="adT"></h2><p class="muted" id="adP"></p>
+      <div class="adbar"><i id="adBar"></i></div>
+      <div class="stack"><button class="btn big" id="adOk" disabled></button><button class="btn ghost" id="adNo" hidden>Desistir da recompensa</button></div>
+    </div></div>
+  </div>
+</div>
+<script>
+// Capi Desvia — fases. Código puro (sem DOM): usado pelo jogo e pelo validador (validate.js).
+(function(root){
+const T=40,COLS=9,ROWS=15,W=COLS*T,H=ROWS*T,TAU=Math.PI*2;
+const C=v=>(v+.5)*T;
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const LINE=(pts,speed,phase=0)=>({k:'line',pts:pts.map(p=>[C(p[0]),C(p[1])]),speed,phase});
+const LOOP=(pts,speed,phase=0)=>({k:'loop',pts:pts.map(p=>[C(p[0]),C(p[1])]),speed,phase});
+const ORB=(c,r,w,a)=>({k:'orb',cx:C(c[0]),cy:C(c[1]),r,w,a});
+const STILL=c=>ORB(c,0,0,0);
+const RING=(c,n,r0,r1,pw,w,po=0)=>Array.from({length:n},(_,i)=>({k:'pulse',cx:C(c[0]),cy:C(c[1]),r0,r1,pw,w,po,a:i*TAU/n}));
+const PISTONS=(r,cols,speed,ph=0,st=.35)=>cols.map((c,i)=>LINE([[c,r-.95],[c,r+.95]],speed,ph+i*st));
+const CHASE=(c,speed)=>({k:'chase',sx:C(c[0]),sy:C(c[1]),speed,rad:11});
+const LANE=(r,speed,n=1,ph=0,c0=1,c1=7)=>Array.from({length:n},(_,i)=>LINE([[c0,r],[c1,r]],speed,ph+i/n));
+const SP=(c,r,P,ph,du)=>({c,r,P,ph,du});
+
+function G(){const g=[];for(let r=0;r<ROWS;r++)g.push(Array(COLS).fill('#'));
+ const o={g,fill(r0,r1,c0,c1,ch){for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g[r][c]=ch;return o},
+  set(c,r,ch){g[r][c]=ch;return o},at(c,r){return g[r][c]},rows(){return g.map(a=>a.join(''))}};return o}
+const shuf=(R,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickN=(R,a,n)=>shuf(R,a).slice(0,n);
+const ri=(R,a,b)=>a+(R()*(b-a+1)|0);
+function coins(m,R,n,ok=()=>true){const cand=[];for(let r=1;r<ROWS-1;r++)for(let c=1;c<COLS-1;c++)if(m.at(c,r)==='.'&&ok(c,r))cand.push([c,r]);
+ const got=[];for(const p of shuf(R,cand)){if(got.length>=n)break;if(got.every(q=>Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1])>=2)){got.push(p);m.set(p[0],p[1],'o')}}return got}
+const wide=(m,r,w,ch)=>m.fill(r,r,4-(w>>1),4+(w>>1),ch);
+
+// ---------- fases feitas à mão (as 8 do protótipo) ----------
+const HAND={
+ '0-0':()=>({tip:'espere a brecha',map:["#########","#EEEEEEE#","#EEEEEEE#","#.......#","#.......#","#.......#","#.......#","#.......#","#.......#","#.......#","#.......#","#.......#","#SSSSSSS#","#SSSSSSS#","#########"],
+  hz:[4,6,8,10].flatMap((r,i)=>LANE(r,115+i*12,1,i%2?.5:0))}),
+ '1-7':()=>({tip:'o centro é calmo',map:["#########","###EEE###","###...###","#.......#","#.o...o.#","#.......#","#...o...#","#.......#","#.o...o.#","#.......#","###...###","###SSS###","###SSS###","#########","#########"],
+  hz:[0,Math.PI].flatMap(a=>[40,80,120].map(r=>ORB([4,6],r,1.3,a)))}),
+ '2-7':()=>({tip:'a água guarda as laranjas',map:["#########","##EEEEE##","#.......#","#.o...o.#","#.......#","#.......#","###CCC###","###CCC###","#.......#","#.o.o.o.#","#.......#","#.......#","##SSSSS##","#########","#########"],
+  hz:[...[1,3,5,7].map((c,i)=>LINE([[c,8],[c,11]],110,i%2?.5:0)),...[0,1/3,2/3].map(p=>LOOP([[1,2],[7,2],[7,5],[1,5]],105,p)),LINE([[1,4],[7,4]],150,.25)]}),
+ '0-17':()=>({tip:'cada faixa tem seu ritmo',map:["#########","#EEEEEEE#","#.......#","#.......#","#...o...#","#.......#","#.......#","#CCCCCCC#","#.......#","#.......#","#o.....o#","#.......#","#.......#","#SSSSSSS#","#########"],
+  hz:[...LANE(12,100,2),...LANE(11,145,1,.3),...LANE(9,175,1,.6),...LANE(8,120,2,.2),...LANE(6,130,2,.1),...LANE(5,185,1),...LANE(3,150,1,.5),...LANE(2,105,2,.35)]}),
+ '4-9':()=>({tip:'o anel abre e fecha',map:["#########","###EEE###","#.......#","#.......#","#.o...o.#","#.......#","#...o...#","#.......#","#.o...o.#","#.......#","#.......#","###SSS###","#########","#########","#########"],
+  hz:[...RING([4,6],8,28,138,1.9,.55),...LANE(2,95,1),...LANE(10,95,1,.5)]}),
+ '3-11':()=>({tip:'os pilões batem em onda',map:["#########","#EE.....#","######..#","#.o.....#","#..######","#CC.....#","######..#","#.....o.#","#..######","#.......#","######..#","#SS...o.#","#########","#########","#########"],
+  hz:[1,3,5,7,9,11].flatMap((r,i)=>PISTONS(r,[3,5],72+i*7,i*.2))}),
+ '7-7':()=>({tip:'ele te segue, mas não entra na água',map:["#########","#EEEEEEE#","#.......#","#.o...o.#","#.......#","#.......#","#.......#","#...o...#","#.......#","#.......#","#.......#","#.o...o.#","#.......#","#SSSSSSS#","#########"],
+  hz:[CHASE([4,5],52),...[[2,3],[6,3],[2,11],[6,11]].map((c,i)=>ORB(c,34,i%2?-2.2:2.2,i))]}),
+ '9-19':()=>({tip:'tudo junto agora',map:["#########","##EEEEE##","#.......#","#.o...o.#","#.......#","#...o...#","#.......#","##CCCCC##","#.......#","#.o...o.#","#.......#","#...o...#","#.......#","##SSSSS##","#########"],
+  hz:[...RING([4,10],6,24,96,1.7,.7),...LANE(8,135,1),...LANE(12,110,1,.5),CHASE([4,3],48),ORB([4,4],46,1.6,0),ORB([4,4],86,1.6,0),ORB([4,4],86,1.6,Math.PI)]})
+};
+
+// ---------- geradores por mundo (d = 0..9 dentro do mundo) ----------
+function gLanes(d,R){const m=G().fill(2,12,1,7,'.');wide(m,1,d<4?7:[3,5,7][R()*3|0],'E');wide(m,13,[3,5,7][R()*3|0],'S');
+ const hz=[],walls=d<3?[]:pickN(R,[5,7,9],d<7?1:2);
+ for(const r of walls){m.fill(r,r,1,7,'#');const gw=d<6?2:1,g=1+(R()*(8-gw)|0);m.fill(r,r,g,g+gw-1,'.')}
+ let rows=[3,4,5,6,7,8,9,10,11].filter(r=>!walls.includes(r));
+ rows=pickN(R,rows,Math.min(rows.length,3+Math.round(d*.5+R()*.8))).sort((a,b)=>a-b);
+ for(const r of rows){const sp=85+d*9+R()*30,n=(d>=4&&R()<.3+d*.04)?2:1;let c0=1,c1=7;
+  if(d>=5&&R()<.3){const L=3+(R()*3|0);c0=1+(R()*(8-L)|0);c1=c0+L-1}
+  hz.push(...LANE(r,sp,n,R(),c0,c1))}
+ coins(m,R,d<1?0:Math.min(5,1+(d*.4|0)+(R()<.5?1:0)),(c,r)=>r>=3&&r<=11);
+ return{map:m.rows(),hz}}
+
+function gOrbit(d,R){const m=G().fill(2,11,1,7,'.');if(R()<.5)[[1,2],[7,2],[1,11],[7,11]].forEach(([c,r])=>m.set(c,r,'#'));
+ wide(m,1,[3,5][R()*2|0],'E');wide(m,12,[3,5][R()*2|0],'S');
+ const hz=[],sg=R()<.5?1:-1,w=(1.05+d*.07)*sg;
+ if(d<4||(d===6&&R()<.5)){const c=[4,6.5],radii=d===0?[60]:d===1?[45,95]:[40,80,120],arms=d===1||d===2?1:2;
+  for(let a=0;a<arms;a++)radii.forEach((r,i)=>hz.push(ORB(c,r,w*(d>=3&&i===1?-1:1),a*TAU/arms+(d>=2?i*.3:0))))}
+ else{const arms=d<7?1:2;[[4,4],[4,9]].forEach((c,j)=>{for(let a=0;a<arms;a++)[36,72].forEach((r,i)=>hz.push(ORB(c,r,w*(j?-1:1)*(d>=8&&i?-1:1),a*TAU/arms+i*.4+j)))})}
+ coins(m,R,2+(d*.3|0)+(R()<.5?1:0),(c,r)=>r>=3&&r<=10);
+ return{map:m.rows(),hz}}
+
+function gLoop(d,R){const m=G().fill(2,5,1,7,'.').fill(8,11,1,7,'.');wide(m,6,d<5?7:[3,5][R()*2|0],'C');wide(m,7,d<5?7:[3,5][R()*2|0],'C');
+ if(m.at(4,6)==='C'&&m.at(4,7)!=='C')m.set(4,7,'C');
+ wide(m,1,5,'E');wide(m,12,5,'S');const hz=[],sp=88+d*8;
+ for(const[r0,r1]of[[2,5],[8,11]]){const k=1+Math.min(3,(d*.35|0)+(R()<.5?1:0)),ph=R(),dir=R()<.5;
+  const pts=[[1,r0],[7,r0],[7,r1],[1,r1]];if(dir)pts.reverse();
+  for(let i=0;i<k;i++)hz.push(LOOP(pts,sp+R()*15,ph+i/k));
+  if(d>=3&&R()<.75){const rr=r0+1+(R()*2|0);hz.push(LINE([[1,rr],[7,rr]],115+d*6,R()))}
+  if(d>=6){const n=1+(d>=8?1:0),p2=R(),inn=[[2,r0+1],[2,r1-1],[6,r1-1],[6,r0+1]];if(!dir)inn.reverse();for(let i=0;i<n;i++)hz.push(LOOP(inn,70+d*5,p2+i/n))}}
+ coins(m,R,2+(d*.3|0)+(R()<.5?1:0));
+ return{map:m.rows(),hz}}
+
+function gPiston(d,R,boss){const nc=boss?6:d<3?4:d<6?5:6,rows=[11,9,7,5,3,1].slice(0,nc),m=G();let enter=R()<.5?0:1;const ends=[];
+ for(let i=0;i<nc;i++){const r=rows[i];m.fill(r,r,1,7,'.');const exit=1-enter;ends.push({r,enter,exit});
+  if(i<nc-1)(exit?[6,7]:[1,2]).forEach(c=>m.set(c,r-1,'.'));enter=exit}
+ const side=s=>s?[6,7]:[1,2];side(ends[0].enter).forEach(c=>m.set(c,rows[0],'S'));side(ends[nc-1].exit).forEach(c=>m.set(c,ends[nc-1].r,'E'));
+ (boss?[2,4]:nc>=5?[2]:[]).forEach(k=>m.set(ends[k].enter?7:1,ends[k].r,'C'));
+ const hz=[];for(let i=0;i<nc;i++){const r=rows[i],bad=new Set();for(let c=1;c<=7;c++)if('SEC'.includes(m.at(c,r)))bad.add(c);
+  const k=1+(R()<d*.12?1:0)+(d>=6&&R()<.45?1:0),pats=[[4],[3,5],[2,4,6],[3,6],[2,5]].filter(p=>p.length===Math.min(k,3)&&p.every(c=>!bad.has(c)));
+  const cols=pats.length?pats[R()*pats.length|0]:[4];hz.push(...PISTONS(r,cols,58+d*5+R()*14,R(),.25+R()*.25))}
+ coins(m,R,1+(d*.3|0)+(R()<.5?1:0));
+ return{map:m.rows(),hz}}
+
+function gRing(d,R){const m=G().fill(2,11,1,7,'.');wide(m,1,[3,5][R()*2|0],'E');wide(m,12,[3,5][R()*2|0],'S');const hz=[],sg=R()<.5?1:-1;
+ if(d<5){hz.push(...RING([4,6.5],4+(d>>1),26,100+d*7,1.5+d*.07,(.45+d*.05)*sg));if(d>=3)hz.push(...LANE(2,90+d*5,1,R()),...LANE(11,90+d*5,1,R()))}
+ else{const r1=66+d*1.5;hz.push(...RING([4,4.5],4+(d>=7?1:0),22,r1,1.7+d*.05,.6*sg),...RING([4,9],4+(d>=8?1:0),22,r1,1.7+d*.05,-.6*sg,d>=6?Math.PI:0))}
+ coins(m,R,2+(d*.3|0)+(R()<.5?1:0),(c,r)=>r>=3&&r<=10);
+ return{map:m.rows(),hz}}
+
+function spRows(sp,rows,P,du,phf){rows.forEach((r,i)=>{for(let c=1;c<=7;c++)sp.push(SP(c,r,P,phf(c,r,i),du))})}
+function spCheck(sp,r0,r1,P,du){for(let r=r0;r<=r1;r++)for(let c=1;c<=7;c++)sp.push(SP(c,r,P,(c+r)%2*.5,du))}
+function spIslands(sp,R,r0,r1,P,du,f){for(let r=r0;r<=r1;r++)for(let c=1;c<=7;c++)if(R()<f)sp.push(SP(c,r,P,R(),du))}
+function spWave(sp,r0,r1,P,du,step){for(let r=r0;r<=r1;r++)for(let c=1;c<=7;c++)sp.push(SP(c,r,P,(r-r0)*step,du))}
+function gSprout(d,R){const m=G().fill(2,11,1,7,'.');wide(m,1,[5,7][R()*2|0],'E');wide(m,12,[5,7][R()*2|0],'S');const hz=[],sp=[];
+ const rnd=()=>R();
+ switch(d){
+  case 0:spRows(sp,[5,8],2.0,.45,(c,r,i)=>i*.5);break;
+  case 1:spRows(sp,[4,6,8,10],1.9,.5,rnd);break;
+  case 2:spCheck(sp,5,8,1.8,.4);break;
+  case 3:spWave(sp,3,10,2.2,.5,R()<.5?.3:-.3);break;
+  case 4:{const rs=pickN(R,[3,4,6,7,9,10],4).sort();spRows(sp,rs,1.8,.5,rnd);const free=[3,4,5,6,7,8,9,10].filter(r=>!rs.includes(r));hz.push(...LANE(free[R()*free.length|0],110,1,R()));break}
+  case 5:spCheck(sp,3,10,1.7,.38);break;
+  case 6:spIslands(sp,R,3,10,1.5,.45,.55);break;
+  case 7:spWave(sp,3,10,2.0,.5,R()<.5?.3:-.3);hz.push(ORB([4,6.5],60,.9*(R()<.5?1:-1),R()*TAU));break;
+  case 8:spCheck(sp,4,9,1.6,.38);hz.push(...LANE(3,130,1,R()),...LANE(10,130,1,R()));break;
+  default:spIslands(sp,R,3,10,1.35,.47,.6);hz.push(...LANE(2,120,1,R()),...LANE(11,120,1,R()))}
+ coins(m,R,1+(d*.3|0)+(R()<.5?1:0),(c,r)=>r>=3&&r<=10);
+ return{map:m.rows(),hz,sp}}
+
+function gCurrent(d,R){const m=G().fill(2,11,1,7,'.');wide(m,1,[5,7][R()*2|0],'E');wide(m,12,[5,7][R()*2|0],'S');const hz=[];
+ if(d%2===0){let dir=R()<.5;const rows=[3,4,5,6,7,8,9,10].filter(()=>R()<.85-d*.0);
+  for(const r of rows){m.fill(r,r,1,7,dir?'>':'<');if(R()<.55+d*.04)hz.push(STILL([dir?7:1,r]));dir=!dir}
+  if(d>=4)pickN(R,rows,1+(d>=8?1:0)).forEach(r=>hz.push(...LANE(r,95+d*6,1,R())))}
+ else{const up=d>=5&&R()<.5;m.fill(2,11,3,5,up?'^':'v');
+  for(const[c,r]of pickN(R,[[1,4],[2,6],[6,5],[7,8],[1,9],[6,3],[2,10],[7,6]],2+(d>>2)))hz.push(STILL([c,r]));
+  pickN(R,[3,5,7,9],2+(d>>2)).forEach(r=>hz.push(...LANE(r,90+d*6,1,R())))}
+ coins(m,R,2+(d*.3|0)+(R()<.5?1:0),(c,r)=>r>=3&&r<=10);
+ return{map:m.rows(),hz,push:60+d*4}}
+
+function gGator(d,R){const m=G().fill(2,11,1,7,'.');wide(m,1,7,'E');wide(m,12,7,'S');const hz=[];
+ const isl=pickN(R,[[2,4],[6,4],[4,6],[2,8],[6,8],[4,9],[1,6],[7,6]],2+(d<5?1:0));isl.forEach(([c,r])=>m.set(c,r,'C'));
+ const cs=coins(m,R,3+(d>>2),(c,r)=>r>=3&&r<=10&&isl.every(([a,b])=>Math.abs(a-c)+Math.abs(b-r)>1));
+ const free=[];for(let r=3;r<=6;r++)for(let c=2;c<=6;c++)if(m.at(c,r)==='.')free.push([c,r]);
+ hz.push(CHASE(free[R()*free.length|0],40+d*3.5));
+ if(d>=5){const f2=[];for(let r=7;r<=9;r++)for(let c=2;c<=6;c++)if(m.at(c,r)==='.')f2.push([c,r]);hz.push(CHASE(f2[R()*f2.length|0],34+d*2.5))}
+ if(d>=3)pickN(R,cs,1+(d>=7?1:0)).forEach((c,i)=>hz.push(ORB(c,34,i%2?-2.2:2.2,R()*TAU)));
+ if(d>=6)hz.push(...LANE(pickN(R,[3,5,7,9,10],1)[0],100+d*4,1,R()));
+ return{map:m.rows(),hz}}
+
+// zonas: tempestade (2 zonas) e grande final (3 zonas), separadas por faixas de água
+function zone(L,R,r0,r1,kind,s){const{m,hz,sp}=L,hh=(r1-r0+1)*T/2,mid=(r0+r1)/2;
+ if(kind==='lanes'){const rows=[];for(let r=r0;r<=r1;r++)rows.push(r);
+  pickN(R,rows,Math.max(2,Math.ceil(rows.length*.7))).forEach(r=>hz.push(...LANE(r,95+s*90+R()*20,(s>.6&&R()<.5)?2:1,R())))}
+ if(kind==='orb'){const w=(1.3+s*.8)*(R()<.5?1:-1);if(r1-r0>=4){for(let a=0;a<1+(s>.6?1:0);a++)[36,72].forEach((r,i)=>hz.push(ORB([4,mid],r,w,a*Math.PI+i*.5)))}
+  else[[2,mid],[6,mid]].forEach((c,j)=>hz.push(ORB(c,Math.min(40,hh-14),w*(j?-1:1),R()*TAU)))}
+ if(kind==='spikes'){const P=1.9-s*.4;if(R()<.5)spCheck(sp,r0,r1,P,.4);else{const rows=[];for(let r=r0;r<=r1;r++)rows.push(r);spRows(sp,rows,P,.5,(c,r,i)=>i*.33)}}
+ if(kind==='current'){let dir=R()<.5;for(let r=r0;r<=r1;r++){m.fill(r,r,1,7,dir?'>':'<');if(R()<.5+.4*s)hz.push(STILL([dir?7:1,r]));dir=!dir}L.push=65+s*30}
+ if(kind==='loops'){const k=2+(s>.7?1:0),ph=R(),pts=[[1,r0],[7,r0],[7,r1],[1,r1]];if(R()<.5)pts.reverse();for(let i=0;i<k;i++)hz.push(LOOP(pts,95+s*45,ph+i/k));hz.push(LINE([[2,mid],[6,mid]],90+s*50,R()))}
+ if(kind==='gator'){hz.push(CHASE([R()<.5?2:6,mid],40+s*22));hz.push(ORB([4,mid],36,(1.8+s)*(R()<.5?1:-1),R()*TAU))}
+ if(kind==='ring')hz.push(...RING([4,mid],4+(s>.5?1:0),18,hh-14,1.6+s*.6,.6*(R()<.5?1:-1)));
+ coins(m,R,1+(R()<s?1:0),(c,r)=>r>=r0&&r<=r1);}
+const KINDS=['lanes','orb','spikes','current','ring'];
+// fase-chefe: três provas do mundo separadas por duas faixas de água, da mais fácil (embaixo) à mais difícil (em cima)
+function gBoss(w,R){if(w===3)return gPiston(9,R,true);
+ const m=G().fill(2,12,1,7,'.');wide(m,1,5,'E');wide(m,13,5,'S');m.fill(5,5,1,7,'C');m.fill(9,9,1,7,'C');
+ const L={m,hz:[],sp:[]},Z=[[2,4],[6,8],[10,12]],one={0:'lanes',1:'orb',2:'loops',4:'ring',5:'spikes',6:'current',7:'gator'}[w];
+ const K=one?[one,one,one]:pickN(R,KINDS,3);Z.forEach((z,i)=>zone(L,R,z[0],z[1],K[i],.62+(2-i)*.12));
+ return{map:m.rows(),hz:L.hz,sp:L.sp,push:L.push,tip:'chefe: três provas, duas águas'}}
+function gStorm(d,R){const m=G().fill(2,12,1,7,'.');wide(m,1,[5,7][R()*2|0],'E');wide(m,13,[5,7][R()*2|0],'S');m.fill(7,7,1,7,'C');
+ const L={m,hz:[],sp:[]},s=.3+d*.06,ks=pickN(R,KINDS,2);zone(L,R,2,6,ks[0],s);zone(L,R,8,12,ks[1],s);
+ return{map:m.rows(),hz:L.hz,sp:L.sp,push:L.push}}
+function gFinal(d,R){const m=G().fill(2,12,1,7,'.');wide(m,1,[5,7][R()*2|0],'E');wide(m,13,[5,7][R()*2|0],'S');m.fill(5,5,1,7,'C');m.fill(9,9,1,7,'C');
+ const L={m,hz:[],sp:[]},s=.45+d*.055,ks=pickN(R,KINDS,3),Z=[[2,4],[6,8],[10,12]];
+ Z.forEach((z,i)=>zone(L,R,z[0],z[1],ks[i],s));
+ if(d>=2){const z=Z[R()*3|0];L.hz.push(CHASE([R()<.5?2:6,z[0]+1],38+s*25))}
+ return{map:m.rows(),hz:L.hz,sp:L.sp,push:L.push}}
+
+const WORLDS=[
+ {name:'Margem',desc:'Faixas de espinhos indo e vindo',col:'#6fcfc4',gen:gLanes,
+  names:['Corredor','Faixa de pedestre','Vai e vem','Hora do rush','Zigue-zague','Mão dupla','Pista molhada','Sinal fechado','Contramão','Faixa exclusiva','Engarrafamento','Rotatória','Atalho','Ponte estreita','Lombada','Retorno','Ultrapassagem','Trânsito','Fila dupla','Avenida'],
+  tips:['espere a brecha','atravesse quando passar','cada faixa no seu tempo','a parede guia o caminho','dois de cada vez','nem todos vão até o fim','olhe a próxima faixa antes','pare perto da parede','rápido não é pressa','cada faixa tem seu ritmo']},
+ {name:'Redemoinho',desc:'Espinhos girando em volta de um centro',col:'#8fd06a',gen:gOrbit,
+  names:['Ciranda','Roda-gigante','Ponteiros','Gira-gira','Catavento','Carrossel','Hélice','Redemoinho','Pião','Bambolê','Ventilador','Dois redemoinhos','Roda d’água','Rodopio','Parafuso','Tornado manso','Liquidificador','Batedeira','Furacão','Olho do furacão'],
+  tips:['ande junto com a roda','entre pelo vão','um gira para cada lado','o centro é calmo','dois redemoinhos, um caminho','siga o ponteiro','espere o vão abrir','contra a corrente','o meio é o porto','gire com eles']},
+ {name:'Lagoa',desc:'Rondas em volta das salas',col:'#5fb6e0',gen:gLoop,
+  names:['Volta na lagoa','Cerca viva','Ronda','Vigia','Sentinela','Guarita','Patrulha','Duas margens','Quarteirão','Quadra','Cerca elétrica','Carrossel de pedra','Pátio','Muralha','Labirinto raso','Pedalinho','Dique','Fortaleza','Ilhados','Castelo da lagoa'],
+  tips:['siga a ronda de longe','corte pelo meio','a água é pausa','a água guarda as laranjas','eles nunca param','ande atrás da patrulha','dois sentidos','olhe os cantos','a muralha anda','respire na água']},
+ {name:'Pilões',desc:'Corredores com pilões batendo',col:'#e0b25f',gen:gPiston,
+  names:['Bate-estaca','Pilão','Socador','Martelinho','Prensa','Carimbo','Pisão','Marreta','Esmaga-esmaga','Britadeira','Moenda','Caracol','Engrenagem','Fábrica','Linha de montagem','Moinho','Bigorna','Forja','Serpentina','Usina'],
+  tips:['passe quando subir','um de cada vez','pare entre os dois','ritmo é tudo','a onda vai e volta','os pilões batem em onda','espere no vão','não corra no corredor','conte até dois','serpente sem pressa']},
+ {name:'Respiração',desc:'Anéis que abrem e fecham',col:'#e07fa8',gen:gRing,
+  names:['Inspira','Expira','Bocejo','Coração','Soluço','Pulso','Balão','Bolha','Sopro','Respiração','Pulmão','Sanfona','Água-viva','Fole','Eco','Abre e fecha','Batimento','Maré alta','Suspiro fundo','Grande fôlego'],
+  tips:['entre quando abrir','saia quando fechar','respire junto','fique longe do centro','o anel abre e fecha','dois corações','um abre, o outro fecha','espere a expiração','abre, passa, fecha','fôlego longo']},
+ {name:'Brotos',desc:'O chão espeta no ritmo',col:'#c7d65a',gen:gSprout,
+  names:['Brotou','Duas fileiras','Xadrez','Canteiro','Onda','Horta','Pipoca','Tabuleiro','Pisca-pisca','Campo minado','Semeadura','Maré de espinhos','Colheita','Metrônomo','Relógio','Cacto','Ouriço','Plantação','Espinheiro','Jardim proibido'],
+  tips:['o chão avisa antes','pise no que dormiu','casa sim, casa não','siga a onda','olhe as pontinhas','pule de casa em casa','o chão pisca','ande atrás da onda','ninguém fica parado','o chão tem ritmo']},
+ {name:'Correnteza',desc:'A água empurra a capivara',col:'#4fa3c7',gen:gCurrent,
+  names:['Correnteza','Rio abaixo','Contra a maré','Remanso','Cachoeira','Corredeira','Esteira','Canal','Rio acima','Vai na onda','Afluente','Desvio','Rodovia de água','Cruzamento','Comporta','Turbilhão','Enchente','Maré cheia','Pororoca','Encontro das águas'],
+  tips:['a água empurra','não se deixe levar','cada faixa um sentido','corte em diagonal','firme o dedo','nade contra','a margem é segura','a corrente leva ao espinho','ande devagar','a maré manda']},
+ {name:'Jacaré',desc:'Ele te persegue',col:'#3d8a4a',gen:gGator,
+  names:['Olho nele','Pega-pega','Esconde-esconde','Banho de rio','Tocaia','Espreita','Faro','Jacaré','Ilhas','Dois jacarés','Fuga','Cerco','Emboscada','Rastro','Fome','Dente afiado','Caçada','Bote','Rei do brejo','Ninho do jacaré'],
+  tips:['ele te segue, mas não entra na água','pule de ilha em ilha','ele é mais lento','laranja com segurança','a água é sua casa','dois agora','dê a volta nele','não pare no seco','ele nunca desiste','corra em círculo']},
+ {name:'Tempestade',desc:'Duas ideias por fase',col:'#9b8ce0',gen:gStorm,
+  names:['Trovoada','Ventania','Garoa','Granizo','Relâmpago','Chuvarada','Enxurrada','Vendaval','Raio duplo','Rajada','Tromba-d’água','Neblina','Trovão','Aguaceiro','Ciclone','Tufão','Monção','Dilúvio','Olho da tempestade','Tempestade perfeita'],
+  tips:['metade e metade','respire na água do meio','cada metade um jeito','não pare no meio','olhe a próxima metade','rápido e preciso','a água divide','tempestade dobrada','sem pressa no meio','o olho é calmo']},
+ {name:'Grande final',desc:'Três provas seguidas',col:'#ff9a1f',gen:gFinal,
+  names:['Tudo junto','Revisão','Prova final','Maratona','Três atos','Sem fôlego','Último gole','Quase lá','Por um fio','Reta final','Contagem','Teste de fogo','Desafio','Persistência','Paciência','Teimosia','Último suspiro','Linha de chegada','Tudo ou nada','Grande final'],
+  tips:['três provas','tudo que você aprendeu','uma de cada vez','a água salva','não desista','quase no fim','respira','falta pouco','um fio de sorte','tudo junto agora']}
+];
+
+function prep(h){h.rad=h.rad||9;if(h.k!=='line'&&h.k!=='loop')return;const p=h.pts.slice();if(h.k==='loop')p.push(p[0]);h.seg=[];h.len=0;
+ for(let i=0;i<p.length-1;i++){const l=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]);h.seg.push([p[i],p[i+1],l]);h.len+=l}}
+function hpos(h,t){
+ if(h.k==='chase')return[h.x,h.y];
+ if(h.k==='orb'){const a=h.a+h.w*t;return[h.cx+Math.cos(a)*h.r,h.cy+Math.sin(a)*h.r]}
+ if(h.k==='pulse'){const r=h.r0+(h.r1-h.r0)*(.5-.5*Math.cos(h.pw*t+h.po)),a=h.a+h.w*t;return[h.cx+Math.cos(a)*r,h.cy+Math.sin(a)*r]}
+ let s;if(h.k==='loop')s=((h.phase*h.len+h.speed*t)%h.len+h.len)%h.len;
+ else{const L2=2*h.len;s=((h.phase*L2+h.speed*t)%L2+L2)%L2;if(s>h.len)s=L2-s}
+ for(const[a,b,l]of h.seg){if(s<=l){const f=l?s/l:0;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}s-=l}
+ const e=h.seg[h.seg.length-1][1];return[e[0],e[1]]}
+// broto: 0 = dormindo, 1 = avisando (vai subir), 2 = de pé (mata)
+const WARN=.4;
+function spState(s,t){const f=((t/s.P+s.ph)%1+1)%1;if(f<s.du)return 2;return (1-f)*s.P<WARN?1:0}
+
+const SPEED=[1,1.15,1.3,1.45];
+const PER=20;
+function level(w,i,att){const W_=WORLDS[w],key=w+'-'+i,seed=att%100,f=SPEED[Math.floor(att/100)]||1,R=rng((w+1)*100003+i*7919+seed*104729),boss=i===PER-1;
+ const L=HAND[key]&&!att?HAND[key]():boss?gBoss(w,R):W_.gen(Math.floor(i/2),R);L.sp=L.sp||[];L.hz.forEach(prep);
+ if(f!==1){for(const h of L.hz){if(h.k==='line'||h.k==='loop')h.speed*=f;else if(h.k==='orb')h.w*=f;else if(h.k==='pulse'){h.w*=f;h.pw*=f}}for(const s of L.sp)s.P/=f}
+ return Object.assign(L,{w,i,boss,name:W_.names[i],tip:L.tip||W_.tips[Math.min(9,Math.floor(i/2))],hand:!!(HAND[key]&&!att)})}
+function build(att){const out=[];for(let w=0;w<WORLDS.length;w++)for(let i=0;i<PER;i++)out.push(level(w,i,att?att[w*PER+i]||0:0));return out}
+
+const API={PER,T,COLS,ROWS,W,H,TAU,C,WORLDS,HAND,level,build,hpos,spState,WARN,rng};
+if(typeof module!=='undefined')module.exports=API;else root.CD=API;
+})(this);
+
+</script>
+<script>
+{
+const EXTRA={"att":[0,0,0,105,11,305,4,207,104,2,8,5,4,1,0,104,1,0,11,3,0,0,0,0,104,302,2,0,300,301,0,301,110,107,306,201,305,307,304,304,0,0,310,304,0,204,300,0,103,9,107,206,2,11,1,4,6,109,11,1,0,0,0,0,2,2,11,0,0,0,0,0,0,0,0,100,100,1,1,0,201,0,5,3,104,7,109,110,2,0,101,307,301,209,103,3,307,203,101,8,208,202,2,102,0,0,211,0,2,0,0,0,2,9,101,7,0,0,106,0,0,0,203,304,0,0,106,104,0,0,308,201,201,309,9,2,0,200,109,0,0,0,0,0,0,0,203,0,0,1,300,309,308,301,209,309,110,306,1,0,1,0,208,305,7,206,3,7,0,6,110,102,103,100,200,203,110,208,10,3,0,108,1,5,100,204,0,2,0,9,105,2,107,7,9,3,107,7,6,0],"ghost":["ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊė","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖčŕČŔċœĊŒĊőĊŐĊŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦğťĠŤġţĢŢģšĤŠĥşĦŞħŝĨŜĩśĪŚīřĬŘĭŗĮŖįŕİŔıœİŒįőĮŐĭŏĬŎīōĪŌĩŋĨŊħŉĦňĥŇĤņģŅĢńġŃĠłğŁĞŀĝĿĜľěĽěļĜĻĝĺĞĹğĸĞķĝĶĜĵěĴĚĳęĲĘıėİĖįĕĮĔĭēĬĒīđĪĐĩďĨĎħčĦČĥċĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřĐŘđŗĒŖēŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢčġČĠċğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞıŝİŜįśįŚİřİŘįŗĮŖĭŕĬŔīœĪŒĩőĨŐħŏĦŎĥōĤŌģŋĢŊġŉĠňğŇĞņĝŅĜńĝŃĞłğŁĠŀġĿĢľġĽĠļğĻğĺĠĹĠĸğķĞĶĝĵĜĴěĳĚĲęıĘİėįĖĮĕĭĔĬēīĒĪđĩĐĨďħĎĦčĥČĤċģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖčŕČŔċœĊŒĊőĊŐĊŏĊŎċōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮĚįęİĘİėįĖĮĕĭĔĬēīĒĪđĩĐĨďħĎĦčĥČĤċģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜĕśĖŚėřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎġōĠŌğŋĞŊĝŉĜňěŇĚņęŅĘńĘŃęłĚŁěŀĜĿĝľĞĽğļĠĻġĺĢĹģĸĤķĥĶĦĵħĴĨĳĩĲĪıīİĬįĭĮĮĭįĬİīıĪĲĩĳĨĴħĵĦĶħķĨĸĩĹĪĸĩķĨĶĨĵĨĴĨĳħĲĦıĥİĤįģĮĢĭġĬĠīğĪĞĩĝĨĜħěĦĚĥęĤĘģėĢĖġĕĠĔğēĞĒĝđĜĐěď","ĤŬģūĢŪġũĠŨğŧĞŦĞťğŤĠţġŢĢšģŠĤşģŞĢŝġŜĠśğŚĞřĝŘĜŗĝŖĞŕğŕĠŖġŗĢŘģŘĤŘĥŗĦŖħŕĨŔĩœĪŒīőĬŐĭŏĮŎįōİŌıŋĲŋĳŌĴōĵŎĶŏķŐĸőĹŒĸőķŐĶŏĵŎĴōĳŌĲŋıŊİŉįňĮŇĭņĬŅīńĪŃĩłĨłħłĦłĥŁĤŀģĿĢľġĽĠļğĻĞĺğĹĠĸġķĢĶģĵĤĴĥĳĦĲħıĨİĩįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠĝğĜĞěĝĚĜęěĘĚėęĖĘĕėĔĖēĕĒĔđēĐĒďđĎĐčď","ĤŬģūĢŪġũĠŨġŧĢŦģťĤŤĥţĦŢħšĨŠĩşĪŞĩŝĨŜħśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐįŏĮŎĭōĬŌīŋĪŊĩŉĩňĪŇīņĬņĭŇĮňįňİŇįņĮŅįńİŃıłĲŁĲŀĲĿĲľĲĽĲļĲĻĲĺĲĹĲĸĲķĲĶıĵİĴįĳĮĲĭıĬİīįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđĒĐĒď","ĤŬĤūĥŪĦũħŨĨŧĩŦĪťīŤĬţĭŢĮšįŠİŠıŠĲşıŞĲŝĳŜĴśĵŚĶřķŘĸŘĹŘĺŘĻŘļŗĻŖĺŕĹŔĸœķŒĶőĵŐĴŏĳŎĲōĲŌĲŋĲŊĲŉĲňĲŇĲņıŅİńįŃĮłĭŁĬŀīĿīľĬĽĭļĮĻįĺİĹıĸĲķĳĶĴĵĵĴĶĳķĲĸıĹİĸįķĮĶĭĵĬĵīĶĪķĩĸĨĹħĺĦĹĥĸĥķĦĶħĵĨĴĨĳħĲĦıĥİĤįģĮĢĭġĬĠīğĪĠĩġĨĢħģĦĤĥĥĤĦģħĢĨġĨĠĨğĨĞĨĞĨğĨĠħğĦĞĥĝĦĜħěĨĚĩęĪĘīėĬĖĭĕĮĔįēİĒıđĲĐĳďĴĎĵčĶČķċĸĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİċįČĮčĭĎĬďīĐĪđĩĒĨēħēĦĒĥĒĤēģĔĢĕġĖĠĕğĔĞēĝĒĜđěĐĚďęĎĘčėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışİŞįŝĮŜĭśĬŚīřĪŘĪŗīŖĬŕĭŔĮœįŒİőıŐĲŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĽĠļğļĞĽĝľĜĿěŀĚŁęłĘłėłĖłĕŃĔńēŅĒņđŇĐňďŉĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėłĘłęłĚŁĚŀĚĿěľĜĽĝļĞĻğĺĠĹġĸĢķģĶĤĵĥĴĦĳħĲĨıĩİĪįīĮĬĭĭĬĮīįĪİĩıĨİħįĦĮĥĭĤĬģīĢīġĬĠĭĠĮĠįğİĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖĎŕďŔĐœđŒĒőēŐĔŏĕŎĖōėŌĘōęŎĚŏěŏěŐĜŐĝŐĞŐğŐĠŐġŐĢŐģŐĤŏĥŎĦōħŌĨŋĩŊĪŉīňĬŇĭņĮŅįńİŃıłĲŁĲŀĲĿĳľĴĽĵļĶĻķĺĸĹĹĸĺķĻķĺĸĻĸļĸĽķļĶĻĵĺĴĹĳĸĲķıĶİĵįĴĮĳĭĲĬıīİĪįĩįĨĮħĭĦĬĥīĤĪģĩĢĪġīĠĬĠĭğĬĞīĝĪĜĩĜĨĝħĞĦğĥĠĤĠģĠĢğġĞĠĝğĝĞĞĝğĜĠěĠĚĠęğĘĞėğĖĠĕġĔĢēģĒĤđĥĐĦďħĎĨčĩČĨċħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤĝţĞŢğšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľĢĽĢļĢĻĢĺĢĹĢĸĢķĢĸģĸĤķģĶĢĵĢĶģķĢĸĢĸĢĸĢķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīėĪĘĩęĨĚħěĦĜĥĝĤĞģğĢĠġġĠĠğğĞĞĝĝĜĜěěĚĚęěĘĚėęĖĘĕėĔĖēĕĒĔđēĐĒď","ĤŬģūģŪĤũĥŨĦŧħŦĨťĩŤĪţīŢĬšĭŠĮşįŞİŝıŜĲśĳŚĴřĵŘĶŗĵŖĴŕĳŔĲœıŒİőįŐĮŏĭŎĬōīŌĪŋĩŊĨŉħňĦŇĥņĤņģŇĢňġňĠňğňĞňĝňĜňěňĚňęňĘŇėņĖŅĕńĔŅēņĒŇđňĐňďŇĎņčŅČńċŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶċĵČĴčĳĎĲďıĐİđįĒĮēĮĔįĕİĖİėİĘįęĮĚĭěĬĜīĝĪĞĩğĨĠĩġĪĢīģĬĤĭĥĮĦįħİĨİĩİĪįīĮĬĭĭĮĮįįİİııĲİıįİĮįĭĮĬĭīĬĪīĩĪĨĩħĨĦĨĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖĚĕęĔĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢěšĜŠĝşĜŞěŝĚŜęśĘŚėřĖŘĕŗĔŖēŕĒŔđœđŒĒőĒŐĒŏĒŎĒōĒŌĒŋĒŊĒŉēňĔŇĕņĖŅėńĘŃęłĚŁěŀĜĿĝľĞĽğļĠĻġĺĢĹģĸĤĸĥķĦķħĸĨĸĩĸĪķīĶĬĵĭĴĮĳįĲİĲıĲĲıĲİĲįĲĮĲĭĲĬĲīĲĪĲĩĲĨĳħĲĦĳĥĴĤĵģĶĢķġĸĠĹğĺĞĹğĸĠķĠĶĠĵğĴĞĳĞĲğıĠİĠįĠĮĠĭĠĬĠīĠīğĪĞĩĞĪğĩĠĨĠħğĦĞĥĝĤĜģěĢĚġęĠĘğėĞĖĝĕĜĔěēĚĔęĕĘĖėėĖĘĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐċď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤĝţĞŢğšĠŠġşĢŞġŝĠŜğśĞŚĝřĜŘěŘĚŗęŖĘŕėŔĖœĕŒĔőĕŐĔŏēŎĒōĒŌĒŋĒŊĒŉĒňĒňĒňĒŇēņĔŅĕńĖŃėłĘŁęŀĚŀěĿĚľęĽĘļĘĻęĺĚĹěĸĜķĝĶĞĵğĴĠĳġĲĢıĢİĢįĢĮĢĭĢĬĢīĢĪĢĩĢĨĢħĢĦġĥĠĤğģĞĢĝġĞĢğģĠĤġĥĢĦĢħĢĨĢĨĢĨĢĨĢħĢĦġĥĠĤğģĞĢĝġĜĠěĠĚĠęğĘĞėĝĖĜĕěĔĚēęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţěŢĜšĝŠĞŠğŠĠŠġŠĢŠģşĢŞġşĠŠğŠĞşĝŞĜŞěşĚŠęŠĘşėŞĖŝĕŜĔśēŚĒřđŘĐŘďřĎŚďřĐŘđŗĒŘēŘĔŗĕŖĖŕėŔĘœęŒĚőěŐĚŏęŏęŐĚŐěŏĜŎĝōĞŌğŋĠŊġŉĢňģŇĤņĥŅĦńħŃĨłĩłĪŁĪŀĪĿĪľĪĽĪļĪĻĪĺĪĹĪĸĪĸĪĸīĸĬķĭĶĮĵįĴİĳıĲĲıĲİĲįĲĮĲĭĲĬĲīĲĪĲĩĲĨĲħĲħĲĨĲĨĲĨĳħĲĦıĥİĤįģĮĢĭġĬĠīğĪĞĩĝĨĝħĞĦğĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖĒĕēĔĔēĕĒĖđėĐĘďęĎĚďęĐĘđėĒĖēĕĔĔĕēĖĒėĒĘĒęĒĚđĚĐĚď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĜŢĝšĝŠĜşěŞĚŝęŜĘśėŚĖřĕŘĔŗēŖĒŕđŔĐœďŒĎŒďőĐŐđŏĒŎēōĔŌĕŋĖŊėŉĘňęŇĚņěŇĜňĝňĞňğŇĠņġŅĢńģŃĤłĥŁĦŀħŀĨŁĩłĪŃīńĬŅĭņĮŇįňİŉıŊĲŋĳŌĴōĵŎĶŏķŐĸőĹŒĸőķŐĶŏĵŎĴōĳŌĲōıŎİŏįŐĮŐĭŏĬŎīōĪŌĩŋĨŊħŉĦňĥŇĤņģŅĢńġŃĠłğŁĞŀĝĿĞľğĽĠļġĻĢĺģĹĤĸĥķĦĶħĵĨĴĩĳĪĲīıĬİĭİĮİįįĮĮĭĭĬĬīīĪĪĩĩĨĨħħĦĦĥĥĤĤģģĢĢġġĠĠğğĞĞĝĝĜĜěěĚĚęęęĘĘėėĖĖĕĕĔĔēēĒĒđđĐĐď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠĘşėŞĖŝĕŜĔśĕŚĖřėŘĖŗĕŖĔŕēŔĒœđŒĐŒďŒĎŒčőČŐċŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲċĲČĲčĲĎĳďĴĐĵđĶĒķēĸĔĸĕĸĖĸėĸĘĸęĸĚķęĶĚĶěķĚĸěĸĜĸĝĸĞķğķĠĸġĸĢķģĶĤĶĥķĤĸĥķĤĶĤĵĥĴĦĳħĲĨĳĩĴĪĵīĶĬķĭĸĮĹįĺİĻıļĲĽĳľĴĿĵŀĴŁĳŀĲĿıľİĽįļĮĻĭĺĬĹīĸĬķĭĶĮĵįĴİĳıĲĲıĲİĲįĲĮĲĭĲĬĲīĲĪĲĩĲĨĲĨĲĨĲħĲĦıĥĲĦĲħĲĨĳĨĴħĳĦĲĥıĤİģįĢĮġĭĠĬğīğĪĠĩĠĨğħĞĦĝĥĜĤěģĚĢęġĘĠėğėĞĘĝęĜĘěėĚĖęĕĘĔėēĖĒĕēĔĔēĕĒĖđėĐĘďęĎĚčęČĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĞŦĞťğŦĠŧĠŨġŨĢŨģŨĤŨĥŨĦŨħŧĨŦĩťĪŤīţĬŢĭšĮŠįşİŞıŝĲŜĳśĴŚĵřĶŘķŗĸŖĹŕĸŔķœĶŒĵőĴŐĳŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩņĨŇħňĦňĥňĤňģňĢňĢŇĢņġŅĠńğŃĞłĞŁğŀĠŀġĿĠľğĽĞļĝĻĞĺğĹĠĸġķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīėĪĘĩęĨĚħěĦĜħĝĨĞĨğħĠĦġĥĢĤģģĤĢĥġĦĠħĠĨğĩĞĪĝīĜĬěĭĚĮęįĘİęıĚİęįĘĮĘĭėĬĖīĕĪĔĩēĨĒħđĦĐĥď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚĚřěŘĜŗĝŖĞŕğŔĠœġŒĢőģŐĤŏĥŎĦōħŌĨŋĩŊĪŉīňĬŇĭņĮŇįňİŉıŊĲŉĳňĴŇĵņĶŅķńĸŃĹłĸŁķŀĶĿĵľĴĽĴļĴĻĴĺĴĹĴĸĴķĴĶĳĵĳĴĳĳĳĲĲıĲİıįıĮİĭİĬįīĮĪĭĩĬĨīħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜĝśĞŚğřĠŘġŗĢŖġŕĠŔğœĞŒĝőĜŐěŏĚŎęōĘŌėŋĖŊĕŉĔňēŇĒņđŅĐńďŃĎłčŁČŀċĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶċĵČĴčĳĎĲďıĐİđįĒĮđĭĐĬďīĎĪčĩČĨċħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľīĽĬļĭĻĮĺįĹİĸıķĲĶıĵİĴįĳĮĲĭıĬİīįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢğġĠĠġğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔėēĖĒĕđĔĐēď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶģĵĤĴĥĳĦĲħıĨİĩįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎęōĘŌėŋĖŊĕŉĔňēŇĒņđŅĐńďŃĎłďŁĐŀđĿĒľđĽĐļďĻĎĺĎĹďĸĐķĐĶďĵĎĴčĳĎĲďıĐİđįĒĮēĭĔĬĕīĖĪėĩĘĨęħĚĦěĥĜĤĝģĞĢğġĠĠġğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔėēĖĒĕđĔĐēď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋĦŊħŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀıĿĲľĳĽĴļĵĻĶĺķĹĸĸĹķĺĶĹĵĸĴķĳĶĲĵıĵİĶįĶĮĵĭĴĬĳīĲĪıĩİĨįħĮĦĭĥĬĤīģĪĢĩġĨĠħğĦĞĥĝĤĜģěĢĚġęĠĘğėĞĖĝĕĜĔěēĚĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľċĽČļčĻĎĺďĹĐĸđķĒĶēĵĔĴĕĳĖĲėıĘİęįĚĮěĭĜĬĝīĞĪğĩĠĨġħĢĦġĥĠĤğģĞĢĝġĜĠěğěĞĜĝĝĜĞěğĚĠęġĘĢėģĖĤĕĥĔĦēħĒĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŜģśĢŚġřĠŘğŗĞŖĝŕĜŔěœĚŒĚőĚŐĚŏĚŎęōĘŌėŋĖŊĕŉĔňēŇĒņđŅĐńďŃĎłčŃČńČŅčņĎŇďŇĐņđŅĒńēŃĔłĕŁĖŀėĿĘľęĽĚļěĻĜĺĝĹĞĸğķĠĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨĔħĕĦĖĥėĤĘģęĢĚġěĠĜğĝĞĞĝğĜĠěġĚĢęģĘĤĘĥęĦĚħěĨĜĩĝĪĞīğĬĠĭġĮĢįģİĤıĥİĦįħĮĨĭĩĬĪīīĪĬĩĭĩĮĩįĨİħıĦĲĥĳĥĴĦĵħĶĨķĩĸĪĹīĺĬĻĭļĮĽįľİĿıŀĲŁıŀİĿįľĮĽĭļĬļīļĪĽĩĽĨľħľĦľĥĿĤĿģľĢľġĽĠļğĻĞĺĝĹĜĸěķĚĶęĵĘĴėĳĖĲĕıĔİēįĒĮđĭĐĬďīĎĪčĩČĨČħčĦĎĥďĤĐģđĢĒġēĠĔğĕĞĖĝėĜĘěęĚĚęĚĘĚėĚĖĚĕĚĔĚēĚĒĚđĚĐĚď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖĳŕĴŔĵœĶŒķőĸŐĹŏĺŎĹōĸŌķŋĶŊĵŉĴňĳŇĲņıŅİńİŃıłĲŁĳŀĲĿıľİĽįļĮĻĭĺĬĹīĸīķĬĶĭĵĮĴįĳİĲııĲİĳįĳĮĲĭıĬİīįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥġĤġģġĢġġĢĠģğĤĞĥĝĦĜħěĨĚĩęĪĘīėĬĖĭĕĮĔįēİĒıđĲĐĳďĴĎĵďĶĐķđĸĒĹđĸĐķďĶĎĵčĴČĳċĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩċĨČħčĦĎĥďĤĐģđĢĒġēĠĔğĕĞĖĝėĜĘěęĚĚęěĘĜĘĝęĞĚğěĠĜġĝĠĞġğġĠĢġĢĢġģĠĤğĥğĦĠħġĨĢĩģĪĤīĥĬĦĭħĮĨįĩİĪıĩİĨįħĮĦĭĥĬĤīģĪĢĩġĨĠħğĦĞĥĝĤĜģěĢĚġęĠĘğėĞĖĝĕĜĔěēĚĒęĒĘĒėĒĖĒĕĒĔĒēĒĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşğŞĠŝġŜĠśğŚğřĠŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņĳŅĴńĵŃĶłķŁĸŀĹĿĺľĹĽĸļķĻĶĺĵĹĴĸĳķĲĶĳĵĴĴĵĳĶĲķıĸİĹįĺĮĹĭĸĬķīĶīĵĬĴĭĳĮĲįıİİıįĲĮĳĭĴĬĴīĴĪĳĩĲĨıħıĦĲĥıĤİģįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜĐěđĚĒęĒĘĒėĒĖĒĕĒĔĒēĒĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıċİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖħėĨĘĩęĪĘĩėĨĘħęĦĚĥěĤĜģĝĢĞġğĠĠğġĞĢĝģĜĤĝĥĞĦğħĠĨġĩĢĪģīĤĬĥĭĦĮħįĨİĩıĪĲĩĳĨĴħĵĦĶĥĶĤĶģĵĢĴġĳĠĲğıĞİĝįĜĮěĭĚĬęīĘĪėĩĖĨĕħĔĦēĥĒĤđģĐĢď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖĳŕĴŔĵœĶŒķőĸŐĹŏĺŎĹōĸŌķŋĶŊĵŉĴňĳŇĲņıŅİńįŃĮłĭŁĬŀīŁĪŁĩłĨŃħńĦŅĥņĤŇģňģŉĤŊĥŋĤŌģŌĢŋġŊĠŉğňĞŇĝņĜŅěńĚŃęłĘŁėŁĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶģĵĤĴĥĴĦĴħĴĨĵĩĵĪĵīĶĬĶĭĶĮĶįĵİĴıĳĲĲĳıĴİĵįĶĮķĭĸĬĹīĸĪķĩĶĨĵħĴĦĳĥĲĤĳģĴĢĵġĴĠĳğĲĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨċħČĦčĥĎĤďģĐĢđġĒĠēğĔĞĕĝĖĜėěĘĚęĚĚęěĘĜėĝĖĞĕğĔĠēġĒĢēģĔĤĕĥĖĦėħĘĨęĩĚĪěīĜĬĝĭĞĮğįĠİġıĢĲģĳĤĴĥĵĦĶħķĨĸĩĹĪĸĩĸĨĹħĺĦĹĥĸĤķģĶĢĵġĴĠĳğĲĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŗĕŘĔŗĕŖĖŕėŔĘœęŒĚőěŐĜŏĝŎĞōğŌĠōġŌĢŋģŊĤŉĥŊĦŋħŌĨŌĩŋĪŊīŉĬňĭŇĮņįŅİńıŃİłįŁİŀıĿĲľĳĽĴļĵĻĶĺķĹĸĸĹķĺĶĹĵĸĴķĳĶĲĵıĴİĳįĲĮĳĭĴĬĵīĶĪĵĩĴĨĳħĲĦıĥİĤįģĮĢĭġĬĠīğĪğĩĠĨġħġĦĢĥĢĤġģĠĢğġĞĠĝğĜĞĜğĝĠĞġğĢĠĢġĢĢġĢĠĢğġĞĠĝğĜĞěĝĚĜęěĘĚėęĖĘĕėĔĖēĕĒĔđēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĿĠŀğŁĞłĝŁĜŀěĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖĥėĤĘģęĢĚġěĠĜğĝĞĞĝğĜĠěġĚĢęģĘĤĘĥęĦĚħěĨĜĩĝĪĞīğĬĠĭġĮĢįģİĤıĥĲĦĳħĴĨĵĩĶĨķĨĸĩĹĪĸĩķĨĶħĵĦĴĥĳĤĲģıĢİġįĠĮğįĞİĝıĜĲěĳĚĴęĳĘĲėıĖİĕįĔĮēĭĒĬđīĐĪď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖĳŕĴŔĵœĶŒķőĸőĹŒĸőķŐĶŏĵŎĴōĳŌĲŋıŊıŉĲňĳŇĴņĵŅĵńĵŃĴłĳŁĲŀıĿİľįĽĮļĭĻĮĺįĹİĸıķĲĶĳĵĴĴĵĳĶĲķıĸİĹįĺĮĹĭĸĬķīĶĪĵīĴĬĳĭĲĮıįİİįıĮĲĭĳĬĴīĵĪĵĩĶĨĶħĶĦĵĥĴĤĴģĵĢĶġķĠĸğĹĞĺĝĻĜļěĽĚľęĿĘŀėŁĖłĕŁĔŀēĿĒľđĽĐļďĻĎĺčĹČĸċķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĞŝğŜĠśġŚĢřģŘĤŗĥŖĦŕħŔĨœĩœĪŔīŔĬŔĭœĮŒįœİŔıŕĲŖĳŗĲŗıŖİŕįŔĮœĭŒĬőīŐĪŏĩŐĨőħŒĦőĥŐĤŏģŎĢōġŌĠŋğŊĞŉĝňĜŇěņĚŅęńĘŃėłĖŁĕŀĔĿēľĒĽđļĐĻďĺĎĺďĹĐĸđķĒĶēĵĔĴĕĳĖĲėıĘİęįĚĮěĭĜĬĝīĞĪğĩĠĨġħĢĦģĥĤĤĥĥĦĦħħĨħĩĦĪĥīĤĬģĭĢĮġįĠİġıĢİġıĠĲğĳĞĴĝĵĜĵěĴĚĳęĲĘıėİĖįĕĮĔĭēĬĒīđĪĐĩď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖĥėĤĘĥęĦĚĦĚĥĚĤęģĘĢėġĖĠĕğĔĞēĝĒĜđěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜťěŤĚţęŢĘšėŠĖşĕŞĔŝēŜĒśđŚĐřďŘĎŗčŖČŗċŘČřčŚĎśďŜĐśđŚĒřēŘĔŗĕŖĖŕėŔĘœęŒĚőěŐĜŏĝŎĞōğŌĠŋġŊĢŉģňĤŇĥņĦŅħńĨŃĩłĪŁīŀĬŀĭŁĮłįŃİńıŅİņįŇĮňĭŉĬŊĬŋĭŌĮōįŎİŏıŐĲőıŐİŏįŎĮōĭŌĬŋīŊĪŉĩňĨŇħņĦŅĥńĤŃģłĢŁġŀĢĿģľĤĽĥļĦĻħĺĨĹĩĸĪķīĶĬĵĭĴĮĳįĲİııİĲįĳĮĴĭĵĬĶīķĪĸĩĹĨĺħĻĦļĥĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĝİĞįğĮĞĭĝĬĜīěĪĚĩęĨĘħėĦĖĥĕĤĔģēĢĒġđĠĐğď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜĝśĞŚğřĠŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎĩōĨŌħŋĦŊĥŉĤňģŇĢņġŅĠńğŃĞłĝŁĜŀěĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİċįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěĐĚĐęďĘĎėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĢŠģşĤŞĥŝĦŜħśĨŚĩřĪŘĩŗĨŖħŕĦŔĥœĦŒħőĨŐĩŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņıŅİńįŃĮłĭŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶģĵĤĴĥĳĦĲħıĨİĩįĪĮīĭĬĬĭīĮĪįĩİĨıħĲĦıĥİĤįģĮĢĭġĬĠīğĪĞĩĝĨĜħěĦĚĥęĤĘģėĢĖġĕĠĔğēĞĒĝđĜĐěď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİřıŚİřįŘĮŗĭŖĬŕīŔĪœĩŒĨőĨŐĩŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņıŅİńįŃĮłĭŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮěĭĜĬĝīĞĪğĩĠĨġħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĩńĪŃīłĬŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦēĥĔĤĕģĖĢėġĘĠęğĚĞěĝĜĜĝěĞĚğęĠĘġėĢĖġĕĠĔğēĞĒĝđĜĐěď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņċŅČńčŃĎłďŁĐŀđĿĒľēĽĔļĕĻĖĺėĹĘĸęķĚĶěĵĜĴĝĳĞĲğıĠİġįĢĮģĭĤĬĥīĦĪħĩĨĨĩħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞģĝĤĜĥěĦĚħęĨĘĩėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŤģţĢŢĢšģŠĤşĥŞĦŝħŜĨśĩŚĪřīŘĪŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĽĠļğĻĞĺĝĹĜĸěķěĶĜĵĝĴĞĳğĲĠıġİĢįģĮĤįĥİĦİħįĦĮĥĭĤĬģīĢĪġĩĠĨğħĞĦĝĥĜĤěģĚĢęġĘĠėğĖĞĕĝĔĜēěēĚĔęĕĘĖėėĖĘĕęĔĚēěĒĜđĝĐĜď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĒŐēŏĔŎĕōĖŌėŋĘŊęŉĚňěŇĜņĝņĞŇğňĠŉġŊĢŉģňĤŇĥņĦŅħńĨŃĩłĪŃīńĬŅĭņĮŇįňİŉıŊİŉįňĮŇĭņĬŅīńĪŃĩłĨŁħŀĦĿĥľĤĽģļĢĻġĺĠĹğĸĞķĞĶğĵĠĴġĳĢĲģıĤİĥįĥĮĤĭģĬĢīġĪĠĩğĨĞħĝĦĜĥěĤĚģęĢĘġėĠĖğĕĞĖĝėĜĘěęĚĚęěĘĜėĝĖĞĕğĔĠēġĒĢđģĐĤďĥĎĦďħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠğşĞŞğŝĠŜġśĢŚģřĤŘĥŘĦŗħŖĨŕĩŔĨœħŒĦőĥŐĤŏģŎĢōġŌĠŋġŊĢŉģňĤŇģņĢŅġńĠŃğłĞŁĝŀĜĿěľĚĽęļĘĻėĺĖĹĕĸĔķēĶĒĵđĴĐĳďĲĎıčİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖĥėĤĘģęĢĚġěĠĜğĝĞĞĝğĜĠěġĚĢěģĜĤĝĥĞĦğħĠĨġĩĢĨġħĠĦğĥĞĤĝģĜĢěġĚĠęğĘĞėĝĖĜĕěĔĚēęĒĘđėĐĖď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜĜśĝŚĞřğŘĠŗġŖĢŕģŔĤœĥŒĦőħŐĦŏĥŎĤōģŌĢŋġŊĠŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľīĽĬļĭĻĮĺįĹİĸıķĲĶĳĵĴĴĵĳĶĲķıĸİĹįĺĮĹĭĸĬķīĶĪĵĩĴĨĳħĲĦĳĥĴĤĵģĶĢķġĸĠĹğĺĞĹĞĸğķĞĶĝĵĜĴěĳĚĲęıĘıėĲĖıĕİĔįēĮĒĭđĬĐīďĪďĩĐĨđħĒĦēĥĔĤĕģĖĢėġĘĠĘğĘĞėĝĖĜĕěĕĚĖęėĘĘėęĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŘĖŘĕŗĕŖĖŕėŔĘœęŒĚőěŐĜŏĝŎĞōğŌĠōġŎĢŏģŐĤőĥŒĦœħŔĨŕĩŖĪŗīŘĬŘĭŘĮŗįŘİřıŚİřįŘĮŗĭŖĬŕīŔĪœĩŒĨőħŐĦŏĦŎħōĨŌĩŋĪŊīŉĬňĭŇĬņīŅĪńĩŃĨłħŁĦŀĥĿĤľģĽĤļĥĻĦĺħĹĨĸĩķĪĶīĵĬĴĭĳĮĲįıİİıįĲĮıĭİĬįīĮĪĭĩĬĨīħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔėēĖĒĕđĔĐēď","ĤŤģţĢŢġšĠŠğşĞŞĝŞĞşğŠĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİőıŒİőįŐĮŏĭŎĬōīŌĪŋĩŊĨŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀįĿĮľĭĽĬļīĻĪĺĩĹĨĸħķĦĶĥĵĤĴģĳĢĲġıĠİğįĞĮĝĭĜĬĝīĞĪğĩĠĨġħĢĦģĥĤĤĥģĦĢħġĨĠĩğĪĞĩĝĨĜħěĦĚĥęĦĘħėĦĖĥĕĤĔģēĢĒġđĠĐğď","ĤŤģţĢŢġšĠŠġşĢŞġŝĠŜğśĞŚĝřĜŘěŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌĐŋđŊĒŉēňĔŇĕņĖŅėńĘŃęłĚŁĚŀĚĿĚľĚĽĚļĚĻĚĺĚĹĚĸĚķĚĶĚĵĚĴĚĳĚĲĚıĚİĚįĚĮęĭĘĬėīėĪĘĩęĨĚħęĦĘĥėĤĖģĖĢėġĘĠęğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒďĒĐĒđĒĒđēĐĔďĕĎĖčėČĘċęĊĚĊěĊĜĊĝĊĞĊğĊĠĊġĊĢċģČĤčĥĎĦďħĐĨđĩĒĩđĪĐĩď","ĤŤĥţĦŢħšĨŠĩşĨŞħŝĦŜĥśĤŚģřĢŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎĩōĨŌħŋĦŊĥŉĤňģŇĢņġŅĠńğŃĞłĝŁĜŀěĿĚľęĽĘļėĻĖĺĕĹĖĸėķĘĶęĵĚĴěĳĜĲĝıĞİğįĞĮĝĭĜĬěīĚĪęĩĘĨėħĖĦĖĥėĤĘģęĢĚġěĠĜğĝĞĞĝğĜĠěġĚĢęģĘĤėĥĖĦĕħĔĨēĩĒĪđīĐĬďĭĎĮčįčİĎıďĲĐĳđĴĒĵēĶĔķĕĸĖĹėĹĘĺęĹĘĸĘķėĶĖĵĕĴĔĳēĲĒıđİĐįď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİřıŚİřįŘĮŘĭŘĬŘīŗĪŖĩŕĨŔħœĦŒĥőĤŐģŏĢŎġōĠŌğŋĞŊĝŉĜňěŇĚņęŅĘńėńĖŅĕņĔŇēňĒŉđŊĐŋďŌĎōčŎČŏċŐĊőċŒČœčŔĎŕďŖĐŗđŘĒřđŘĐŗďŖĎŕčŔČœċŒĊőĊŐĊŏċŎČōčŌĎŋďŊĐŉĐňĐŇďņĎŅďńĐŃđłĒŁēŀĔĿĕľĖĽėļĘĻęĺĚĹĚĸěķĜĶĝĵĞĴğĳĠĲġıĢİģİĤİĥİĦįħĮĨĭĩĬĪīīĪĬĩĭĨĮħįĦİĥıĤİģįĢĮġĮĠįğĮĞĭĝĬĜīěĪĚĩęĨĘħėĦĖĥĕĤĔģēĢĒġđĠĐğď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖĩŕĨŔħœĦŒĥőĤŐĤŐĥŐĦŐħŏĦŏĥŏĤŎģōĢŌġŋĠŊğŉĞňĝŇĜņěŅĚńęŃĘłėłĖłĕłĔłēłĒłđłĐŃďńĎŅčņčŇĎňďňĐŇĐņĐŅđńĒŃēłĔŃĕńĖŅėņĘŇęňĚňěŇĚņęŅĘńĘŃęłĚŁĚŀĚĿĚľĚĽĚļĚĻĚĺĚĹĚĸĚķĚĶęĵĘĴėĳĖĲĕıĔİēįĒĮđĭĐĬđīĒĪēĩĔĨēħĒĦđĥĐĤďģĎĢďġĐĠđĠĒĠēĠĔğĕĞĖĝėĜĘěęĜĚĝěĞĜğĜĠĝĠĞĠğĠĠĠġĠĢĠģğĤĠĥĠĦĠħğĨĞĩĝĨĜħěĦĚĥęĤĘģėĢĖġĕĠĔğēĞĒĝđĜĐěď","ĤŤģţĢŢĢšģŠĤşĥŞĦŝħŜĨśĩŚĪřīŘĪŗĩŖĨŕħŔĦœĦŒħőĨŐĩŐĪŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņĳŅĴńĵŅĶņķŇĸňĹňĺŇĺņĹŅĸńķŃĶłĵłĴłĳłĲłıłİłįłĮłĭŁĬŀīĿĪľĩĽĨļĨĻĩĺĪĹīĸĬķĭĶĮĵįĴİĳıĲĲıĳİĴįĵĮĶĭķĬĸīĹĪĹĩĺĨĹħĸĦķĥĶĤĵģĴĢĳġĲĠıĠİĠįĠĮĠĭĠĬğīğĪĞĩĝĨĜħěĦĚĥęĤĘģėĢĖġĕĠĖğėĞĘĝĘĜĘĜĘĝėĜĖěĕĚĖęėĘĘėęĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğŠĞŠĝşĜŞěŝĚŜęśĘŚėřĖŚėřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎģōĤŌĥŋĦŊħŋĨŌĩōĨŎħŏĨŐĩŐĪŐīŏĬŎĭōĮŌįŋİŊıŉĲňĳŇĴņĵņĶŇķňĸŉĹŊĸŉķňķňĶňĵŇĴņĳŅĲńıŃİłįłĮłĭŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸĤķĥĶĦĵħĴĨĳĩĲĪıīİĬįĭĮĮĭįĭİĮıįĲİĳİĴįĳĮĳĭĴĬĵīĶĪķĩĸĨĹħĺĦĹĥĸĤĸģķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦĒĥđĤĐģď","ĤŤĥţĦŢħšĨŠĩşĪŞĩŞĨşħŠĦŠĥŠĥŠĦşĥŞĤŝģŜĢśġŚĠřğŘĞŗĝŖĞŗğŘĠŘġŗĠŖğŕĞŔĝœĜŒĝőĞŐğŏĠŎġōĠŌğŋĞŊĞŉğňĠŇġņĢŅģńĤŃĥłĦŁħŀĦĿĥľĤĽģļĢĻġĺĠĹğĸĞķğĶĠĵġĴĢĳģĲĤıĥİĦįħĮĨĭĩĬĪīīĪĬĩĭĨĮħįĦİĥıĤĲģĳĢĴġĵĢĶģķĤĸģĸĢĸġĸĠĹğĺĞĹğĸĠķğĶĞĵĝĴĜĳěĲĚıęİĘįėĮĘĮĘįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřđŘĒŗēŖĔŕĕŔĖœėŒĘőęŐĚŏěŎĜōĝŌĞŋğŊĠŉġňĢŇģņĤŅĥńĦŃħłĨŃĩńĪŅīņĬŇīňĬňĭňĮňįňİňıňĲňĳňĴŇĵŇĶņķŅĸŅĹńĸŃķłĶŁĵŀĶĿķľĸĽķļĶĻĵĺĴĹĴĸĵĸĶķĵĶĴĵĳĴĲĳıĲİıįİĮįĭĮĬĭīĬĪīĩĪĨĩħĨĦħĥĦĤĥĥĤĦģħĢĨġĩĠĪğīĞĬğīĠĪĠĩğĨĞħĝĦĜĥěĤĚģęĢĘġėĠĖğĕĞĔĝēĜĒěđĚĐęďĘĎėčĖčĕĎĔďēĐĒđđĒĐĒďĒĎēďĔĐĕđĖĒėēĘĔĘĕėĔĖēĕĒĔđēđĒĒđĒĐĒď","ČŜčśĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥśĦŜħŜĨśĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŋħŌĦŌĥŋĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńďŃĎłčŁČŀČĿčľĎĽďļĐĻđĺĒĺēĺĔĺĕĺĖĺėĺĘĺęĺĚĺěĺĜĺĝĺĞĻğļĠĽġĽĢļģļĤĻĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪĨĪĨīĨĬħĭĦĭĥĬĤĬģīĢĪġĪĠĪğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨŚħŚĦŚĥŚĤŚģśĢŜġŜĠŜğśĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒďőĐŐđŏĒŎēōĔŌĕŋĖŊėŊĘŊęŊĚŊěŊĜŊĝŊĞŋğŌĠōġōĢōģŌĤŋĥŋĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲņĲŅĲńĲŃĲłĲŁĲŀĲĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺĨĺĨĺĨĺĨĺĨĺĨĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺėĺĖĺĕĹĔĸēķĒĶđķĐĸďĹĎĺčĹČĸċķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįċĮČĭčĬĎīďĪĐĪđĪĒĪēĪĔĪĕĪĖĪėĪĘĪęĪĚĪěĪĜĪĝĪĞīğĬĠĭġĭĢĬģīĤīĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪ","ĴŜĳśĲŚıŚİŚİśİŜįŝĮŝĭŜĬśīŚĪŚĩŚĨŚħŚĦŚĥŚĤŚģŚĢŚġŚĠŚğŚĞŚĝŚĜŚěŚĚŚęŚĘŚĘŚĘŚĘŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒčőČŐČŏčŎĎōďŌĐŋđŊĒŊēŊĔŊĕŊĖŊėŊĘŊęŊĘŊėŊĖŊĕŊĖŊėŊĘŊęŊĚŊěŊĜŊĝŊĞŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲņĲŅĲńĲŃĲłĲŁĲŀĲĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺħĺħĺĨĺĨĺĨĺĨĻĨļħĽĦĽĥļĤĻģĻĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺėĺĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıčİĎįďĮĐĭđĬĒīēĪĔĪĕĪĖĪėĪĘĪęĪĚĪěĪĜĪĝĪĞĪğĪĠĪġĪĢĪģĪĤĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨśħŜĦŜĥśĤśģŚĢŚġŚĠŚğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒčőČŐċŏċŎČōčŌĎŋďŊĐŊđŊĒŊēŊĔŊĕŊĖŊėŊĘŊęŊĚŊěŊĜŊĝŊĞŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲņĲŅĲńĲŃĲłĲŁĲŀĲĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺĨĻĨļħĽĦĽĥļĤļģĻĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺėĺĖĺĕĹĔĸēķĒĶđķĐĸďĹĎĺčĹČĸČķčĶĎĵďĴĐĳđĲĒıēİĔįĕĮĖĭėĬĘīęĪĚĪěĪĜĪĝĪĞĪğĪĠĪġĪĢĪģīĤĬĥĬĦĭħĭĨĬĩīĪĪīĪĬĪĭĪĮĪįĪİĪ","ČŜċśĊŚĊŚĊŚĊŚĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖśėŜĘŝęŝĚŜěśĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĳřĴŚĵśĶśķśĸŚĸřĸŘķŗĶŖĵŕĴŔĳœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊĨŊĨŊĨŊĨŊĨŊĨŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńďŃďłĐŁđŀĒĿēľĔĽĕļĖĻėĺĘĻęĻĚĺěĺĜĺĝĺĞĺğĺĠĺĠĺĠĺĠĺĠĺĠĺĠĺğĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĶĲķĲķĲķĲĶĲĵĲĴĲĳĲĲĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜīěĬĚĬęĭĘĭėĬ","ČŜċśĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞśğŜĠŝġŝĢŜģśĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊĨŊĨŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒŇđŇĐņďŅĎńĎŃďłĐŁđŀĒŀēĿĔľĕĽĖļėĻĘĺęĺĚĺěĺĜĺĝĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĻħļĨĽĩĽĪĽīļĬĻĭĺĮĺįĺİĺıĺĲĹĲĸĲĸĲķĲĶĲĵĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜĪěīĚĬęĭĘĭėĬ","ČŜċśĊŚĊŚĊŚĊŚĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėśĘŜęŜĚśěŚĜŚĝŚĞŚğŚĠŚĠŚĠŚĠŚġŚĢŚģŚĤŚĥŚĦśħŜĨŝĩŝĪŝīŜĬśĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńĐŃđłĒŁēŀĔĿĕľĖĽėļĘĻęĺĚĺěĺĜĺĝĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤīģĬĢĭġĭĠĭğĬĞīĝĪĜĪěĪĚĪęĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢčġČĠċğĊĞĊĝċĜČěčĚĎĚďĚĐĚđĚĒĚēĚĔĚĕĚĖĚėĚĘĚęĚĚĚěĚĜĚĝĚĞĚğĚĠĚġĚĢĚģĚĤĚĥĚĦĚħĚĨĚĩĚĪĚīĚĬĚĭĚĮĚįĚİĚ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨśħŜĦŜĥśĤŚģŚĢŚġśĠśğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔĐœđŒĒőēŐĔŏĕŎĖōėŌĘŋęŊĚŊěŊĜŊĝŊĞŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲņĲŅĲńĲŃĲłĲŁĲŀĲĿĲľıĽİļİĻİĺİĺİĺİĺįĺĮĺĭĺĬĺīĺĪĺĩĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺėĺĖĺĕĹĔĸēķĒĶđķĐĸďĹĎĺčĹČĸČķčĶĎĵďĴĐĳđĲĒıēİĔįĕĮĖĭėĬĘīęĪĚĪěĪĜĪĝĪĞĪğĪĠĪġĪĢĪģĪĤĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪıĪĲĩĲĨĲħĲĦĲĥĲĤĲģĲĢĲġĲĠĲğĲĞıĝİĜįěĮĚĭĚĬĚīĚĪĚĩĚĨĚĨĚĨĚĨĚĨĚħĚĦĚĥĚĤĚģĚĢĚġĚĠĚğĚĞĚĝĚĜĚěĚĚĚęĚĘĚėĚ","ČŜċśĊŚĊŚĊŚĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĝŊĞŊğŊĠŊĠŊĠŊĠŋğŌĞŌĝŋĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńďŃĎłčŁČŀċĿċľČĽčļĎĻďĺĐĺđĺĒĺēĺĔĺĕĺĖĺėĻĘļęļĚĻěĺĜĺĝĺĞĺğĺĠĺĠĺĠĺĠĺĠĺĠĺğĺĞĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĮĪįĪİĪİĪİĪİĪİĪİĪİĪįĪĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĞĪğĪĠĪĠĪĠīĠĬğĭĞĬĝīĜĪěĪĚĪęĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤďģĐĢđġĒĠēğĔĞĕĝĖĜėěĘĚĘĚĘĚĘĚĘĚĘĚėĚĖĚĖĚėĚĘĚęĚĚĚěĚĜĚĝĚĞĚğĚĠĚġĚĢĚģĚĤĚĥĚĦĚħĚĨĚĩĚĪĚīĚĬĚĭĚĮĚįĚİĚ","ČŜċśĊŚĊŚĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖśėŜĘŝęŝĚŜěśĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĳřĴŚĵśĶŜķŜĸśĸŚĸřķŘĶŗĵŖĴŕĳŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊĨŊĨŊĨŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńĐŃđłĒŁēŀĔĿĕľĖĽėļĘĻęĺĚĺěĺĜĺĝĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪĨĪĨĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢďġĐĠđğĒĞēĝĔĜĕěĖĚėĚĘĚęĚĚĚěĚĜĚĝĚĞĚğĚĠĚġĚĢĚģĚĤěĥěĦĜħĜĨěĩĚĪĚīĚĬĚĭĚĮĚįĚİĚ","ČŜčśĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌİŋİŊİŊįŊĮŊĭŊĬŊīŊĪŊĩŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŋĘŌėōĖōĕŌĔŋēŊĒŉđŉĐŊďŉĎňčŇČņčŅĎńďŃĐłđŁĒŀēĿĔľĕĽĖļėļĘĽęĽĚļěĻĜĺĝĺĞĺğĺĠĺĠĺĠĺĠĺĠĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪĨĪĨĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤĐģđĢĒġēĠĔğĕĞĖĝėĜĘěęĚĚĚěĚĜěĝĜĞĝğĝĠĜġěĢĚģĚĤĚĥĚĦĚħĚĨěĩĚĪĚīĚĬĚĭěĮĜįĝİĜ","ČŜċśĊŚĊŚĊŚĊŚĊŚċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖśėŜĘŝęŜĚśěŚĜŚĝŚĞśğŜĠśġŚĢŚģŚĤŚĥŚĦŚħśĨŜĩŜĪśīŚĬŚĭśĮŜįŝİŜıśıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĮŊįŊİŊİŋİŌįōĮōĭŌĬŋīŊĪŊĩŊĨŋħŊĦŊĥŊĤŊģŊĢŊġŊĠŊĠŊĠŊĠŊĠŊĠŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńďŃĐłđŁĒŀēĿĔľĕĽĖļėļĘĽęĽĚļěĻĜĺĝĺĞĺğĺĠĺĠĺĠĺġĺĢĺģĺĤĺĥĺĦĻħļĨĽĩĽĪļīĻĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīİĪİĪİĪİĪİĪİĪİĪįĪĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĞĪğĪĠĪĠĪĠīĠĬğĭĞĬĝīĜĪěĪĚĪęĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤĐģđĢĒġēĠĔğĕĞĖĝėĜĘĜęĜĚěěĚĜĚĝĚĞĚğĚĠĚĠĚĠĚĠĚĠĚġĚĢĚģĚĤĚĥĚĦěħĜĨĝĩĜĪĜīěĬĚĭĚĮĚįĚİĚıĚĲęĲĘĲėĲĖĲĕĲĔĲēĲĒĲđĲĐĲďĲĎıčİČİċİĊİĊİċİČįčĮčĭČĬČīċĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚċęċĘċėĊ","ČŜċśċŚČŚčŚĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞŚğśĠŜġŜĢśģŚĤŚĥŚĦśħŜĨśĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĳŘĴŗĵŗĶŖĶŕĵŔĴœĳŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊĠŊĠŊĠŊğŊĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńďŃĎłčŁčŀĎĿďľĐĽđļĒĻēĺĔĺĕĺĖĻėļĘĽęļĚĻěĺĜĺĝĺĞĻğĻĠĺĠĺĠĺĠĺġĺĢĺģĺĤĺĥĺĦĻħļĨĽĩļĪĻīĺĬĺĭĺĮĺįĻİĺıĺĲĹĳĸĴķĵĶĶĵķĴĸĳĹĲĸıķİĶįĵĮĶĭķĬĸīĸĪĸĪĸĪĸĪķĪĶĪĵĪĴĪĳĪĲĪıĪİĪįĪĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĥĪĦĪħĪĨĪĨīĨĬħĭĦĬĥīĤĪģĪĢĪġīĠīğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪĖĪėĪĘĪĘĪĘĪĘĪĘĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢčġČĠċğĊĞċĝČĜčěĎĜďĝĐĞđĝĒĜēěĔĚĕĚĖĚėĚĘĚĘĚĘĚęĚĚĚěĚĜĚĝĚĞĚğěĠĜġĜĢěģĚĤĚĥĚĦěħěĨĚĩĚĪĚīĚĬĚĭĚĮěįĜİĝıĝĲĜĳěĴĚĵęĶĚķĚĸęĸĘĸėķĖĶĕĵĔĴēĳĒĲđĲĐĲďĲĎıčİČįċĮĊĭĊĮĊįĊİĊİĊİċİČįčĮČĭČĬċīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĞĊğĊĠĊĠĊĠĊĠĊĠĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨŚħŚĦŚħŚĨŚĨŚĨŚĨśħŜĦŜĥśĤŚģŚĢŚġśĠśğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĐŒđőĒŐēŏĔŎĕōĖŌėŋĘŊĘŊĘŊĘŊĘŊęŊĚŊěŊĜŊĝŊĞŋğŌĠōġŌĢŋģŊĤŊĥŊĦŋħŋĨŊĨŊĨŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŋİŌıŌĲŋĳŊĴŉĵŊĶŋķŌĸŋĹŊĸŉķňĶŇĵņĴŅĳńĲŃĲłĲŁĲŀĲĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺħĺĨĺĨĺĨĺĨĺĨĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺĘĺĘĻĘļėĽĖĽĕļĔĻēĺĒĹđĺĐĺďĹĎĸčķČĶČĵčĴĎĳďĲĐıđİĒįēĮĔĭĕĬĖīėĪĘĪęĪĚĪěĪĜĪĝĪĞīğĬĠĭġĭĢĬģīĤĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪıĪĲĩĲĨĲħĲĦĲĥĲĤĲģĲĢĲġĲĠĲğĲĞıĝİĜİěįĚĮĚĭĚĬĚīĚĪĚĩĚĨĚħĚĦĚĥĚĤĚģĚĢĚġĚĠĚğĚĞĚğĚĠĚĠěĠĜğĝĞĝĝĜĜěěĚĚĚęĚĘěėĚĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐčďĎĎďčĐČđċĒĊēĊĔĊĕĊĖĊėĊĘĊęĊĚĊěĊĜĊĝĊĞĊğċĠČġČĢċģĊĤĊĥĊĦċħċĨĊĩĊĪĊīĊĬĊĭĊĮĊįĊİĊ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨŚħŚĦŚħŚĨŚĨŚĨŚĨŚĨŚĨŚħŚĦŚĥŚĤŚģŚĢŚġŚĠŚğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœďŒĐőđŐĒŏēŎĔōĕŌĖŋėŌĘōęŌĚŋěŊĜŊĝŊĞŋğŋĠŊĠŊĠŊĠŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲŇĲņĲŅĲńĲŃĲłĲŁĲŀĲĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺħĺĦĺĦĺħĺĨĺĨĺĨĺĨĺĨĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺėĺėĺĘĺĘĻĘļėĽĖĽĕļĔĻēĺĒĹđĺĐĺďĹĎĸčķČĶċĵĊĴĊĳĊĲĊıĊİĊįĊĮċĭČĬčīĎĪďĪĐĪđĪĒĪēĪĔĪĕĪĖīėĬĘĭęĬĚīěĪĜĪĝĪĞĪğīĠĪġĪĠĪġĪĢĪģĪĤĪĥĪĦīħĬĨĭĩĭĪĬīīĬĪĭĪĮĪįĪİĪıĪĲĩĲĨĲħĲĦĲĥĳĤĴģĵĢĶġķĠĸğĸĞĸĝķĜĶěĵĚĴĚĳĚĲĚıĚİĚįĚĮĚĭĚĬĚīĚĪĚĩĚĨĚħĚĦĚĥĚĤĚģĚĢĚġĚĠĚğĚĞĚĞĚğĚĠĚĠĚĠĚĠĚĠĚğĚĞĚĝĚĜĚěĚĚĚęĚĘĚėĚĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđēĐĔďĕĎĖčėČĘċęĊĚĊěĊĜĊĝĊĞĊğĊĠĊġĊĠĊğĊĞĊğĊĠĊġĊĢĊģĊĤĊĥĊĦĊħĊĨĊĩĊĪĊīĊĬĊĭĊĮĊįĊİĊ","ČŜčśĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖŚėŚĘŚęŚĚŚěŚĜŚĝŚĞŚğŚĠŚġŚĢŚģŚĤŚĥŚĦŚħŚĨŚĩŚĪŚīŚĬŚĭŚĮŚįŚİŚıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌİŋİŊİŊįŊĮŊĭŊĬŊīŊĪŊĩŊĨŊħŊĦŊĥŊĤŊģŊĢŊġŊĠŊğŊĠŊĠŊĠŋğŌĞŌĝŋĜŊěŋĚŌęōĘōėŌĖŋĕŊĔŉēňĒŇđņĐŅďńĎŃďłĐŁđŀĒĿēľĔĽĕļĖĻėļĘĽęĽĚļěĻĜĺĝĺĞĻğļĠĻĠĺĠĺĠĺğĺĞĺĝĺĝĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬįīĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪħĪĨĪĨĪĨĪĨĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪėĪĘīĘĬėĭĖĭĕĬĔīēĪĒīđĬĐĬďīĎĪčĩČĨċħĊĦĊĥċĤČģčĢĎġďĠĐğđĞĒĝēĜĔěĕĚĖĚėěĘĜęĜĚěěĚĜĚĝěĞĜğĝĠĜĠěĠĚğĚĞĚĞĚğĚĠĚġĚĢĚģĚĤĚĥĚĦĚħĚĨĚĩĚĪĚīĚĬĚĭĚĮĚįĚİĚıĚĲęĳĘĴėĵĖĶėķĘĸęĹĚĸęķĘĶėĵĖĴĕĳĔĲēĲĒĲđĲĐĲďĲĎıčİČįċĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĦĊħĊĨċĨČħčĦčĥČĤċģĊĢċġČĠČğċĞĊĝĊĜĊěĊĚĊęĊĘĊėĊ","ĴŜĳśĲŚıŚİŚįŚĮŚĭŚĬŚĭŚĮŚįŚİśİŜįŝĮŝĭŜĬśīŚĪśĩŜĨŜħśĦŚĥŚĤŚģŚĢŚġŚĠŚğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒčőČŐċŏĊŎċōČŌčŋĎŊďŊĐŊđŊĒŊēŊĔŊĕŊĖŊėŊĘŊęŊĚŊěŊĜŊĝŊĞŊğŊĠŊġŊĠŊğŊĞŊĝŊĞŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŊħŊĨŊĩŊĪŊīŊĬŊĭŊĮŊįŊİŊıŊĲŉĲňĲŇĲņĲŅĲńĲŃĳłĴŁĵŀĶĿķľĸĽĸļĸļĸĽĸľĸĿĸŀĸŁĸłķŃĶłĵŁĴŀĳĿĲľıĽİļįĻĮĺĭĺĬĺīĺĪĺĩĺĨĺĨĺĨĺĨĺĨĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĺĘĻėļĖļĕĻĔĺēĻĒļđĽĐĽďļĎĻčĺČĹċĸĊķĊĶċĵČĴčĳĎĲďıĐİđįĒĮēĭĔĬĕīĖīėĬĘĭęĭĚĬěīĜĪĝīĞĬğĭĠĬġīĢĪģĪĤĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪıĪĲĩĲĨĲħĳĦĴĥĵĤĶģķĢķġĶĠĶğķĞĸĝĸĜķěĶĚĵĚĴĚĳĚĲĚıĚİĚįĚĮĚĭĚĬĚīĚĪĚĩĚĨĚħĚħĚĨěĨĜħĝĦĝĥĜĤěģĚĢĚġěĠĜğěĞĚĝĚĜĚěĚĚĚęĚĘĚĘĚĘĚĘĚĘĚĘĚėĚĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒĎđďĐĐďđĎĒčēČĔċĕĊĖĊėĊĘĊęĊĚĊěĊĜĊĝĊĞĊğĊĠĊġĊĢĊģĊĤĊĥĊĦĊħĊĨĊĩĊĪĊīĊĬĊĭĊĮĊįĊİĊ","ČŜčśĎŚďŚĐŚđŚĒŚēŚĔŚĕŚĖśėŜĘŝęŝĚŜěśĜŚĝŚĞśğŜĠśġŚĢŚģŚĤŚĥŚĦŚħŚĨśĩśĪŚīŚĬśĭŜĮŝįŝİŜıśıŚĲřĲŘĲŗĲŖĲŕĲŔĲœĲŒĲőĲŐĲŏĲŎıōİŌįŋĮŊĭŊĬŊīŊĪŊĩŊĨŊĨŊĨŋħŌĦŌĥŋĤŊģŊĢŋġŌĠŌğŋĞŊĝŊĜŊěŊĚŊęŊĘŊėŊĖŊĕŉĔňēŇĒņđŅĐńĐŃđłĒŁēŀĔĿĕľĖĽėĽĘļĘĻĘĺęĺĚĺěĺĜĺĝĺĞĺğĺĠĺġĺĢĺģĺĤĺĥĺĦĺħĺĨĺĩĺĪĺīĺĬĺĭĺĮĺįĺİĺıĺĲĹĲĸĲķĲĶĲĵĲĴĲĳĲĲĲıĲİĲįĲĮıĭİĬİīįĪĮĪĭĪĬĪīĪĪĪĩĪĨĪħĪĦĪĥĪĤĪģĪĢĪġĪĠĪğĪĞĪĝĪĜĪěĪĚĪęĪĘĪėĪĖĪĖĪėĪĘĪĘĪĘĪĘĪĘĪĘĪėĪĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢĎġďĠĐğđĞĒĝēĜĔěĕĚĖěėĜĘĝęĜĚěěĚĜĚĝĚĞěğěĠĚĠĚĠĚĠĚğĚĠĚġĚĢĚģĚĤĚĥĚĦĚħĚĨĚĩĚĪĚīĚĬĚĭĚĮĚįĚİĚıĚĲęĲĘĲėĲĖĲĕĲĔĲēĲĒĲđĲĐĲďĲĎıčİČįċĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĨĊĨĊĨĊĨĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊ","ĴŜĳśĲŚıŚİŚįŚĮŚĮŚįŚİŚİŚİŚİŚİŚįŚĮŚĭŚĬŚīŚĪŚĩŚĨŚħŚĦŚĥŚĤŚģŚĢŚġŚĠŚğŚğŚĠŚĠśĠŜğŝĞŝĝŜĜśěŚĚŚęśĘśėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĐŒđőĒŐēŏĔŎĕōĖŌėŋĘŊĘŊęŊĚŊěŊĜŊĝŊĞŊğŋĠŌġŌĢŋģŊĤŊĥŋĦŌħŌĨŋĩŊĪŊīŊĬŊĭŊĮŊįŊİŋıŋĲŊĳŉĴŊĵŋĶŌķōĸŌĸŋĸŊķŉĶňĵŇĴņĳŅĲńĲŃĳłĴŁĵŀĶĿķľĸĽĸļĸĻķĺĶĺĵĺĴĺĳĺĲĺıĺİĺįĺĮĺĭĺĬĺīĺĪĺĩĺĨĺĨĻĨļħĽĦļĥĻĤĺģĺĢĻġļĠĽğļĞĻĝĺĜĺěĺĚĺęĺĘĺĘĺĘĺėĺĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİċįĊĮĊĭĊĬĊīċĪČĪčĪĎĪďĪĐĪđĪĒĪēĪĔĪĕĪĖīėĬĘĭęĬĚīěĪĜĪĝĪĞīğĬĠīġĪĢĪģĪĤĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪıĪĲĩĲĨĲħĲĦĲĥĲĤĲģĲĢĲġĲĠĲğĲĞıĝİĜįěĮĚĭĚĬĚīĚĪĚĩĚĨĚĨĚĨĚħĚĦĚĥĚĤĚģĚĢĚġĚĠĚğĚĞĚĝĚĜĚěĚĚĚęĚĘĚĘĚĘěĘĜėĝĖĝĕĜĔěēĚĒęđĚĐěďĚĎęĎĘďėĐĖđĕĐĔďēĎĒčđČĐČďčĎĎčďČĐċđĊĒĊēĊĔĊĕĊĖĊėĊĘĊęĊĘĊėĊĖĊėċĘČęČĚċěĊĜĊĝċĞČğčĠČġċĢĊģĊĤĊĥĊĦĊħċĨČĩČĪċīĊĬĊĭċĮČįčİČ","ĴŜĳśĲŚıŚİśİŜįŝĮŝĭŜĬśīŚĪŚĩśĨŜħśĦŚĥŚĤŚģŚĢŚġŚĠŚğŚĠŚĠŚĠŚĠŚĠŚğŚĞŚĝŚĜŚěŚĚŚęŚĘŚėŚĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒčőČŐČŏčŎĎōďŌĐŋđŊĒŊēŊĔŊĕŊĖŊėŊĘŊęŊĚŊěŊĜŊĝŊĞŊğŊĠŊĠŊĠŋğŌĞŌĝŋĝŊĞŊğŊĠŊġŊĢŊģŊĤŊĥŊĦŋħŌĨōĩōĪŌīŋĬŊĭŊĮŋįŋİŊıŊĲŉĳňĴŇĵŇĶņķŅĸńĹŃĸłķŁĶŀĵĿĴľĳĽĲļıĻİĻįĺĮĺĭĺĬĺīĺĪĺĩĺĨĺĨĺĨĺħĺĦĺĥĺĤĺģĺĢĺġĺĠĺğĺĞĺĝĺĜĺěĺĚĺęĺĘĻĘļėĽĖĽĕļĔĻēĺĒĺđĻĐļďĻĎĺčĹČĸċķĊĶĊĵĊĴċĳČĲčıĎİďıĐĲđıĒİēįĔĮĕĭĖĬėīĘĪęĪĚĪěĪĜĪĝĪĞīğĬĠĭġĭĢĬģīĤĪĥĪĦīħīĨĪĨĪĨĪĨĪħĪĦĪĥĪĦĪħĪĨĪĩĪĪĪīĪĬĪĭĪĮĪįĪİĪıĪĲĩĳĨĴħĵĦĶħķĦķĥĶĤĵģĴĢĳġĲĠĲğĲĞıĝİĜįěĮĚĭĚĬĚīĚĪĚĩĚĨĚħĚĦĚĥĚĤĚģĚĢĚġĚĠĚĠĚğĚĞĚĝĚĜĚěĚĚĚęĚĘĚėĚĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐċďĊĎĊčĊČĊċĊĊĊĊċĊČċčČĎčďĎĐďđĎĒčēČĔċĕĊĖĊėĊĘĊĘĊĘĊĘĊĘĊęĊĚĊěĊĜĊĝĊĞĊğĊĠĊġĊĢĊģĊĤĊĥĊĦĊħĊĨĊĩĊĪĊīĊĬĊĭĊĮĊįĊİĊ","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎęōĘŌėŋĖŊĕŉĔňĔŇĕņĖŅėńĘŃęłĚŁěŀĜĿĝľĞĽğļĠĻġĺĢĹģĸĤĹĥĺĦĻħļĨĽĩĽĪĽīĽĬĽĭļĮĻįĺİĹıĸĲķĳĶĴĵĵĴĶĳķĲĸıĹĲĸıķİĶįĵĮĵĭĶĬĶīĵĪĴĩĳĨĲħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĨĝħĜĦěĥĚĤęģĘĢėġĖĠĕğĔĞēĝĒĜđěĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņċŅČńčńĎŅďņĐŇđŇĒņđņĐŅďńĎŃčłČŁċŀċĿČľčĽĎļďĻĐĺđĹĒĸēķĔĶĕĵĖĴėĳĘĲęıĚİěįĜĮĝĭĞĬğīĠĪġĩĢĨģħĤħĥĨĦĩħĪĨīĩĬĪĭīĮĬįĭİĭıĮİĮįįĮįĭİĬİīįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒĒőēŐĔŏĕŎĖōėŌĘŋęŊĚŉĚňěŇěņěŅĜńĝŃĞłğŁĠŀġĿĢľģĽĤļĥĻĦĺħĹĨĸĩķĪĶĩĵĨĴħĳĦĲĦıħİĨįĨĮħĭħĬĦīĦĪħĩĨĨĩħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĠŞġŝĢŜģśĤŚĥřĦŘħŗĨŖĩŕĪŔīœĬŒĭőĮŐįŏİŎıōĲŌĳŋĴŊĵŉĶňĵŇĵņĴŅĳńĲŃıłİŁįŀĮĿĭľĬĽīļĪĻĩĺĨĹĨĸĩķĪĶĩĵĨĴħĳĦĲĦıħİĨįĩĮĩĭĩĬĨīħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐđŏĒŎēōĔŌĕŋĖŊėŉĘňęŇĚņěŅĜńĝŃĞłğŁĠŀġĿĢľġĽĠļğĻĞĺĝĹĜĹěĺĚĻęĻĘĻėĺĖĹĕĸĔķēĶĒĵđĴĐĳďĲĎıčİČįċĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĖŕėŔĘœęŒĚőěŐĜŏĝŎĞōğŌĞŋĝŊĝŉĜňěŇĚņěŅĜńĝŃĞłğŁĠŀġĿĢľģĽĤļĥĻĦĺħĹĨĸĩķĪĶĩĵĨĴħĳĦĲĥıĤİĤįĤĮĥĭĤĬģīĢĪġĩĠĨğħĞĦĝĥĜĤěģĚĢęġĘĠėğĖĞĕĝĔĜēěĒĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤĤţĥŢĦšħŠĨşħŞĦŝĥŜĤśģŚĢřġŘĠŗğŖĞŕĝŔĜœěŒĚőęŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľĩĿĨŀħŁĦłĥŃĤńģŅĢńġńĠŃğłĞŁĝŀĜĿěľĚĽęļĘĻėĺĖĹĕĸĔķēĶĒĵđĴĐĳďĲĎıčİČįċĮĊĭĊĬĊīĊĪĊĩċĨČħčĦĎĥďĤĐģđĢĒġēĠĔğĕĞĖĝėĜĘěęĚĚęěĘĜėĝĖĞėğĘĠĘġėġĖĠĕğĔĞēĝĒĜđěĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľĩĽĨļĩĻĪĺīĹĬĸĭķĮĶĮĵĮĴĭĳĬĲĬıīİĪįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢĢšģŠĤşĥŞĦŝħŜĨśĩŚĪřīŘĬŗĭŖĮŕįŔİœıŒĲőĳŐĴŏĵŎĶōĶŌĶŋĶŊķŉĸňĹŇĺņĹŅĸńķŃĶłĵŁĴŀĳĿĲĿıŀİŁįłĮŃĭńĬńīńĪńĩńĨńħŃĦŃĥłĤŁģłĢłġŁĠŁğŀĞŀĝĿĜľěĽĚĽĚľěĿĜŀĝŀĞŀğĿğľĞĽĞļğĻĠĺġĹĢĸģķĤĶĥĵĦĴħĳĨĲĩıĪİīįĬĮĭĭĮĬįīİĪıĩĲĨĳħĴĦĵĥĶĤķģĸĢĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĬēĭĒĮđįĐĮď","ĤŜģśĢŚġřĠŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņıŅİńįŃĮłĭŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĞİğįĠĮġĮĢįĢİģıģıģĲĤĲĤĲģĳģĳģĳĢĳĢĲĢĲġıĠİĠįğĮĞĭĞĬĝīĜĪĜĩěĨĚĨęĩĘĨėħĖĦĖĥėĤĘģęĢĚġěĠĜğĝĞĞĝğĜĠěġĚĢęģĘĤėĥĖĦėħĘĨęĩĚĪěīĜĬĝĭĞĮğįĠİġıĢİġįĠĮġĭĢĬģīĤĪĥĩĦĩħĪĨīĩĬĪĭīĮĬįĭįĮİįįİĮįĭįĬĮīĭĪĮĩįĨİħıĦĲĥĳĤĴģĵĢĶġķĠĸğĹĞĺĝĻĜļěĽĚľęĿĘŀėŁĖłĖŃĕńĔŃēłĒŁđŀĐĿďľĎĽčļČĻċĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġċĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđĚĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒĒőēŐĔŏĕŎĖōėŌĘŋęŊĚŉěňĜŇĜņĜŅĜńĝŃĞłğŁĠŀġĿĢľģĽĤļĥĻĦĺħĹĨĸĩķĪĶĩĵĨĴħĳĦĲĥıĤİĤįĤĮĤĭģĬĢīġĪĠĩğĨĞħĝĦĜĥěĤĚģęĢĘġėĠĖğĕĞĔĝēĝĒĞđğĐĠďġĎĢďġĐĠđğĒĞēĝĔĜĕěĖĚėęĘĘęėĚĖěĕĜĔĝēĞĒğđĠĐġďĢĎģčĤčĥĎĦďħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚĲěĳĜĴĝĵĞĶğķĠĸġĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĝŜĞśğŚĠřġŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎĩōĨŌħŋĦŊĥŉĦňħŇĨņĨŅĩńĨŃħłĦŁĥŀĤĿģľĢĽġļĠĻğĺĞĺĝĹĜĸěķĚĶęĵĘĴėĳĖĲĕıĔİēįĒĮđįĐİďıĎĲčĳČĴċĵĊĶĊķĊĸĊĹĊĺĊĻĊļĊĽĊľĊĿĊŀĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋİŊįŉĮňĭŇĬņīŅĬńĭŃĮłįŁİŀıĿĲľıĽİļįĻĮĺĭĹĬĸĬķĭĶĮĵįĴįĳįĲĮıĭİĬįīĮĪĭĩĬĨīħĪĦĩĥĨĤħĥĦĦĥħĤĨĤĩĤĪģīĢĬġĭĠĮğįĞİĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĐĤď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňċŇČņčŅĎńďŃĐłđŁĒŀēĿĔľĕĽĖļėĻĘĺęĹĚĸěķĜĶĝĵĞĴğĳĠĲġıĠİğįĞĮĝĭĜĬěīĚĪĚĩěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤġĥĢĦģħĤĨĤĩĥĪĤīģĬĢĭġĮĠįğİĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖĳŕĴŔĵœĶŒķőĸőĹŒĸőķŐĶŏĵŎĴōĳŌĲŋıŊİŉİňıŇĲņıŅİńįŃĮłĭŁĬŀīĿĪľīĽīļĬĻĬĺīĹĪĸĩķĨĶħĵĦĴħĳĨĲĨıĩİĩįĨĮħĭĦĬĥīĤĪģĩĢĨġħĢĦġħĠĨğĩĞĪĝīĜĬěĭĚĮęįĘİėıĖĲĕĳĔĴēĵĒĶđķĐĸďĹĎĺčĻČļċĽĊľĊĿĊŀĊŁĊłĊŃĊńĊŅĊņĊŇĊňĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜĝśĞŚğřĠŘġŗĢŖġŕĠŔğŔĞŔĝŔĜœěŒĚőęŐęŏĚŎęōĘŌėŋĖŊĕŋĔŌēōĒŎđŏĐŐďőĎŒčőČŐċŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹċĸČķčĶĎĵďĴĐĳđĲĒıēĲĔĳĕĳĖĳėĳĘĲęıĚİěįĜĮĝĭĞĬğīĠĪġĪĠĩğĨĞĩĝĪĜīěīĚīęĪĘĩėĨĖħĕĦĔĥēĤĒģđĢĐġďĠĎğčĞČĝċĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŎįŏĮŏĭŏĬŎīōĪŌĩŋĨŊħŉĦňĥŇĤņģŅĢņġŇĠňğŉĞŊĝŉĜŉěŊĚŉęňĘŇėņĖŅĕńĔŃēłĒŁđŀĐĿďľĎĽčļčĻĎĺďĹĐĸđķĒĶēĵĔĴĕĳĖĲėıĘİęįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĐĤďģĎĢčġČĠČğčĞĎĝďĜĐěđĚĒęēĘĔėĕĖĖĕėĔĘēęĒĚđěĐĜďĝĎĞčğČĠċġĊĢċģČĤčĥĎĦďħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚĲěĳĜĴĝĵĞĶğķĠĸġĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĔŒĕőĖŐėŏĘŎęōĚŌěŋĜŋĝŋĞŋğŊğŉĠňġŇĢņġŅĠńğŃĞłĝŁĜŀěĿĚľęĽĘļėĻĖĺĕĹĔĸĔķĕĶĖĵėĴĘĵęĵĚĵěĴĜĳĝĲĞığİĠįġĮĢĭģĬĤĭĥĮĦįħİĨıĩĲĪıīıĬİĭįĮĮįĭİĬıīİĪįĩĮĪĭīĬĬīĭĪĭĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđėĐĘďęĎĚčęČĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐđŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴċĳČĲčıĎİďįĐĮđĭĒĬēīĔĪĕĩĖĨėħĘĦęĥĚĤěģĜĢĝġĞĠğĠĠġġĢĢġģġĤĢĥġĥĠĦğħĞĨĝĩĜĪěīĜĬĝĭĞĮğįĠİġıĢİġįĠĮğĭĞĬĝīĜĪěĩĚĨęĨĘħėĦĖĥĕĤĔģēĢĒġđĠĐğď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĖŝėŞĘşęŠĚŠěşĜşĝşĞŞğŝĠŜġśĠŚğřĠŘĠŗĠŖĠŕĠŔğœĞŒĝőĜŐěŏĚŎęōĘŌėŋĖŊĕŉĔňēŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľęĿĚŀěŁĜłĝŃĞńğŅĠŅġŅĢńĢńĢŃĢłĢŁĢŀģĿĤľĥĽĦļħĻĨĺĩĺĨĹħĹĦĸĥķĤĶĤĵĥĴĥĳĥĲĥıĤİģįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĒĜēěĔĚĕęĖĘėėĘĖęĕĘĔėēĖĒĕđĔĐēď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĜıěıĚıęıĘıėıĖıĕıĔıēıĒıđıĐİďįĎĮčĭČĬċīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎģōĤŌĥŋĦŊħŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀıĿĲľıĽİļįĻĮĺĭĹĬĸīķĪĶĩĵĨĴħĳĦĲĥıĤıģıĢıġıĠığıĞıĝıĜıěıĚıęıĘİėįĖĮĕĭĔĬēīĒĪđĩĐĨđħĒĦđĥĐĤďģĎĢčġČĠċğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘřėřĖřĕřĔŘēŗĒŖđŕđŔđœđŒđőđŐđŏĐŎďōĎŌĎŋďŊĐŉđňĐŇďņĎŅčńČŃċłĊŁĊŀĊĿċľČĽčļĎĻďĺĐĹđĸĒķēĶĔĵĕĴĖĳėĲĘıęİĚįěĮĜĭĝĬĞīğĪĠĩġĨġħĢĦġĥġĤĠģğĢĞġĝĠĜğěĞĚĝęĜĘěėĚĖęĕĘĔėēĖĒĕđĔĐēďĒĎđčĐČď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘřėŘĖŗĕŖĔŕēŔĒœđŒĐőďŐĎŏčŎČōċŌĊŋĊŊĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįċĮČĭčĬĎīďĪĐĩđĨđħđĦđĥĒĤēģĔĢĕġĖĠėĠĘġęĢęġęĠęğĘĞėĝĖĜĕěĔĚēęĒĘđėĐĖďĕĎĔčēČĒċđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐĐŏđŎĒōēŌĔŋĕŊĖŉėňĘŇęņęŅęńęŃęłęŁęŁęŁĚŁěŁĜŁĝŁĞŁğŀĠŁġłġŁġŁġŁġŁġŁġŁġŁġŁġŁġŁġŁġŁĠŀĠĿġľġĽġļġĻġĺġĹġĹġĹġĹġĹġĹġĹġĹĠĸĠķġĶġĵġĴġĳġĲġıġıġıġıġıġıġıġıĠİğįĠĮġĭġĬġīġĪġĩġĨġħĠĦğĥĞĤĝģĜĢěġĚĠęğĘĞėĝĖĜĕěĔĚēęĒĘđėĐĖďĕĎĔčēČĒċđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďőĎŒčőČŐċŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŁĊŁĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊıĊıĊıĊıĊıĊıĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐőďőĎŒčőČŐċŏĊŎċōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶģĵĤĴĥĳĦĲħıĨİĩįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘřėřĖřĕřĔŘēŗĒŖđŕĐŔďœĎŒčőčőĎőďőĐŐđŏĒŎēōĔŌĕŋĖŊėŉĘŉęŉĚŉěňĜŇĝņĞŅğńĠŃġłĢŁģŁĤŁĥŁĦŀħĿĨľĩĽĪļīĻĬĺĭĹĮĹįĹİĹıĺİĹįĸĮķĭĶĬĵīĴĪĳĩĲĨıħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĩĝĩĜĩěĨĚħęĦĘĥėĤĖģĕĢĔġēġĒġđġĐĠďğĎĞčĝČĜċěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřęŘęŗęŖęŕęŔęœĘŒėőĖŐĕŐĔőēőĒőđŒĐœďŔĎŕďŖĐŗđŘĒřēřĔřĕřĖřėřĘřęřĚřěřĜŘĝŗĞŘğřĠŘġŗĢŖģŕĤŔĥœĦŒħőĨőĩŐĩŏĩŎĩōĩŌĩŋĩŊĩŉĩňĩŇĨņħŅĦŅĥņĤŇģňĢňġňĠŇğņĞŅĝńĜŃěłĚŁęŀĘŀėŁĖłĕŁĔŀēĿĒľđĿĐŀďŁĎŀčŁČŁċŁĊŁĊŁĊŁĊŁċŁČŁčŁĎŁďŁĐŁđŀđĿđľĐĽďļĎĻĎĺďĹĐĹđĸđķđĶđĵđĴđĳđĲđıđİđįĐĮďĭĎĬčīČĪċĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎęōĘŌėŋĖŊĕŉĔňēŇēņĔŅĕńĖŃėłĘŁęŀęĿęľęĽęļęĻĘĺėĹĖĸėķĘĶęĵĚĴěĳĜĲĝıĞİğįĠĮġĭĢĬģīĤĪĥĩĦĨħħĨĦĩĥĨĤħģĦĢĥġĤġģġĢġġġĠġğġĞĠĝğĜĞěĝĚĜęěĘĚęęęĘęėĘĖėĕĖĔĕēĔĒēđĒĐđđĐĒďēĎĔĎĕďĖĐėđĘĒęđĘĐėďĖĎĕčĔČēċĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĜŚĝřĞŘğŗĠŖġŕġŔġœġŒġőġőġőġőġőġőġőĠŐğŏĠŎġōġŌġŋġŊġŉġŉġŉġŉġŉġŉġŉĠňğŇĠņġŅġńġŃġłġŁġŁĢŁģŁĤŁĥŁĦŁħŀĨŁĩłĩŁĩŁĩŁĩŁĩŁĩŁĩŁĩŁĩŁĩŁĩŁĨŀħĿĨľĩĽĩļĩĻĩĺĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĨĸĩķĪĶĩĵĩĴĩĳĩĲĩıĩıĩıĩıĩıĩıĩıĨİħįĨĮĩĭĩĬĩīĩĪĩĩĩĩĩĩĩĩĩĩĩĩĩĩĨĨħĩĦĪĥĩĤĩģĩĢĩġĩġĩġĩġĩġĩġĩġĩĠĨğħĠĦġĥġĤġģġĢġġġġġġġġġġġġġġĠĠğğĠĞġĝġĜġěġĚġęġĘġėĠĖğĕĞĔĝēĜĒěđĚĐęď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĜŚĝřĞŘğŗĠŖġŕġŔġœġŒġőġőġőġőġőġőġőĠŐğŏĠŎġōġŌġŋġŊġŉġŉġŉġŉġŉġŉġŉĠňğŇĠņġŅġńġŃġłġŁġŁġŁġŁġŁġŁġŁĠŀġĿĢľġĽġļġĻġĺġĹġĹġĹġĹġĹġĹġĹĠĸğķĠĶġĵġĴġĳġĲġıġıġıġıĢıģıĤıĥıĦİħįĨİĩıĩıĩıĩıĩıĩıĩıĪıīıĬıĭıĮİįįİİııııııııııııĲıĳıĴıĵıĶıķİĸıĹĲĹıĹıĹıĹıĹıĹıĹıĹıĹıĹıĹıĸİķįĸĮĹĭĹĬĹīĹĪĹĩĹĩĹĩĹĩĹĩĹĩĹĩĸĨķħĸĦĹĥĹĤĹģĹĢĹġĹġĹġĹġĹġĹġĹġĸĠķğĸĞĹĝĹĜĹěĹĚĹęĹĘĹėĸĖķĕĶĔĵēĴĒĳđĲĐıď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘřėřĖŘĕŗĔŖēŕĒŔđœđŒđőđőđőđőđőđőđőĐőďőĎŒďőĐőđŐđŏđŎĐōďŌĐŋđŊĒŉēňĔŇĕņĖŅėńĘŃęŃĚńěŅĜņĝŇĞňğŉĠŉġňĢŇģņĤŅĥńĦŃħłĨŁĩŀĪŁīŁĬŁĭŁĮŁįŁİŁıŀıĿĲľıĽİļįĻĮĻĭļĬĽīľĪĿĩŀĨŁħŁĦŁĥŁĤŁģŁĢŁġŁĠŀğĿĞľĝĽĜļěĻĚĺęĹĘĹėĹĖĸĕķĔĶēĵĒĴđĳĐĲďıĎİčįČĮċĭĊĬĊīĊĪĊĩĊĩĊĩĊĩĊĩĊĩĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšġŠĢşģŞĤŝĥŜĦśħŚĨřĩŘĪŗīŖĬŕĭŔĮœįŒİőıŐıŏıŎıōıŌıŋıŊıŉıňİŇįņĮŅĭńĬŃīłĪŁĩŀĨĿħľĦĽĦļħĻĨĺĩĹĩĸĩķĨĶħĵĦĴĥĳĤĲģıĢİġįĠĮğĭĞĬğīĠĪġĩĢĨģħĤĦĥĦĦħħĨĨĩĩĪĨĩħĩĦĩĥĩĤĩģĩĢĩġĩĠĩğĩĞĨĝħĜĦěĥĚĤęģĘĢĘġęĠęğęĞęĝęĜęěęĚęęęĘęėĘĖėĕĖĔĕēĔĒēđĒĐđď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĚřěŘĜŗĝŖĞŕğŔĠœġŒĢőģŐĤŏĥŎĦōħŌĨŋĩŊĪŉīŉĬňĭŇĮņįŅİńıŃİłįŁĮŁĭŀĬĿīľĪĽīļĬĻĭĺĮĹįĸİķıĶĲĵĳĴĴĳĵĲĶıķıĸİĹįĺĮĹĭĸĬķīĶĪĵĩĴĩĳĨĲħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĨĝħĜĦěĥĚĤęģĘĢėġĖĠĕğĔĞēĝĒĜđěĐĚď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĚřěřĜŘĝŗĞŖğŕĠŔġœĢŒģőĤőĥőĦŐħŏĨŎĩōĪŌīŋĬŊĭŉĮŉįŉİňıŇĲņıŅİńįŃĮłĭŁĬŁīŁĪŀĩĿĨľħĽĦļĥĻĤĺģĹĢĹġĹĠĸğĹĞĺĝĹĜĸěķĚĶęĵĘĴėĳĖĲėıĘİęįĚĮěĭĜĬĝīĞĪğĩĠĨġħĢĦġĥĠĤğģĞĢĝġĜġěġĚĠęğĘĞėĝĖĜĕěĔĚēęĒĘđėĐĖďĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĖŔėœĘŒęőĚŐěŏĜŎĝōĞŌğŋĠŊġŉġŉġŉġŉġŉġŉġŉġŉġŉġŉġŉĠňĠŇġņġŅġńġŃġłġŁġŁġŁġŁġŁġŁĠŀğĿĠľġĽġļġĻġĺġĹġĹġĹġĹġĹġĹĠĸġķĢĶġĵġĴġĳġĲġıġıġıġıġıġıġıĠİğįĞİĝıĜıěıĚıęıęĲęĳęĴęĵęĶĘķęĸĚĹęĹęĹęĹęĹęĹęĹęĹęĹęĹęĹĘĸėķĘĶęĵęĴęĳęĲęıęıęıęıęıęıęıĘİėįĘĮęĭęĬęīęĪęĩęĩęĩęĩęĩęĩĘĨėħĘĦęĥęĤęģęĢęġęĠęğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐċď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋĦŊĥŉĤŉģŉĢŉġŉġŉġŉġŉġŉġŉġŉĠňĠŇġņġŅġńġŃġłġŁġŁġŁġŁġŁġŁĠŀğĿĠľġĽġļġĻġĺġĹĢĹģĹĤĹĥĹĦĹħĸĨĹĩĺĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĨĸħķĨĶĩĵĩĴĩĳĩĲĩıĩıĩıĩıĩıĩıĨİħįĨĮĩĭĩĬĩīĩĪĩĩĩĩĩĩĩĩĩĩĩĩĨĨĩħĪĦĩĥĩĤĩģĩĢĩġĩĠĩğĨĞħĝĦĜĥěĤĚģęĢĘġėĠĖğĕĞĔĝēĜĒěđĚĐęď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŜęŝĘŞėşĖŠĕŠĔşēŞĒŝđŜĐśďŚĎřčŘČŗčŖĎŗďŘĐřđřĒřēřĔřĕřĖřėřĘřęŘęŗĘŖėŕĖŔĕœĔŒēőĒŐđŏĐŎďōĎŌďŋĐŊđŉĒňēŇĔņĕŅĖńėŃĘłęŁĚŀěĿĜľĝĽĞļğĻĠĺġĹġĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħđĦđĥđĤđģĐĢďġĎĠčğČĞčğĎĠďġĐĠđğĒĞēĝĔĜĕěĖĚėęĘĘęėĚėěĘĜęĝĚĞěğĜĠĝġĞĢğģĠĤġĥĢĦģħĤĨĥĩĦĪħīĨĬĩĭĩĮĩįĩİĩıĪĲīĳĬĴĭĵĮĶįķİĸıĹĲĹıĹİĹįĸĮķĭĶĬĵīĴĪĳĩĲĨıħıĦıĥıĤıģİĢįġĮġĭġĬġīġĪġĩġĨĠħğĦĞĥĝĤĜģěĢĚġęĠĘğėĞĖĝĕĜĔěēĚĒęđĘĐėď","ĤŬģūĢŪġũĠŨĠŧġŦĢŦģŧĤŨĥũĦũħũĨũĩũĪũīũĬũĭũĮũįũİũıũĲũĳŨĴŧĵŦĶťķŤĸţĹŢĸšķšĶŠĵşĴŞĳŝĲŜıśİŚįřįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋĦŊĥŉĤňģŇĢņġŇĠňğŉĞŉĝŉĜŉěŉĚŉęŉĘŉėŉĖŉĕŉĔŉēŉĒŉđňĐŇďņĎŅčńČŃČłčŁĎŁďŀĐĿđľĒĽēļĔĻĕĺĖĹėĹĘĸęķĚĶęĵĘĴėĳĖĲĕıĔİēįĒĮđĭĐĬďīĎĪčĩČĨČħčĦĎĥďĤĐģđĢđġđġđġđġđġđġđġđġđġđġĐĠĐğđĞđĝđĜđěđĚđęđęđęđęđęđęĐĘĐėđĖđĕđĔđēđĒĒđēĐĔďĕĎĖčėĎĘďęĐĚđęĐęď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒėőėŐėŏĕŎēōđŌĐŋĐŊĐŉďňčŇčņčŅčńčŃčłčŁčŀčĿċľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİČįčĮĎįďİđİēİĕİėİęİěİĝİğİġįĢĮģįĤİĦİĨİĪİĬİĮįįĮİĭıĬİīįĪĮĩĭĨĬħĪĦĨĥĦĤĤģĢĢĠġĞĠĜğĜĞĜĝĜĜĜěĜĚĜęĜĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĕŖēŕđŔĐœĐŒĐőďŐčŏčŎčōčŌčŋčŊčŉĎňĐŇĐņĐŅĐńĐŃĐłĐŁďŀčĿčľčĽčļčĻčĺčĹčĸčķċĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪČĩĎĨĐħĐĦĐĥĐĤĐģĐĢĐġďĠčğčĞčĝčĜčěčĚčęčĘčėČĖċĕĊĔĊēĊĒĊđĊĐĊď","ĤŤĥţĦŢħšĨŠĩşĪşīşĬşĭşĮşįşİşİŞİŝİŜİśİŚİřİŘıŗĲŖıŕİŔİœİŒİőİŐİŏİŎİōİŌİŋİŊİŉİňİŇİņİŅİńİŃİłİŁİŀıĿĲľıĽİļįĻĮĻĭĻĬĻīĻĪĻĩĻĨĻħĻĦĻĥĻĤĻģĻĢĻġĻĠĻğĻĞĻĝĻĜĻěĻĚĻęĻĘĻėĻĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİċįĊĮċĭČĬčīĎĪďĩĐĨđħĒĦđĥĐĤĐģĐĢĐġďĠĎğčĞČĝċĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞşĝşĜşěşĚşęşĘşėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖčŕČŔċœČŒčőĎŐďŏĐŎĐōĐŌĐŋĐŊĐŉďňĎŇčņČŅČńčŃĎłďŁĐŀđĿĒľĒĿēŀĔŀĕĿĔľēĽĒļēĻĔĺĕĹĖĸĕķĔĶēĵĒĴđĳĐĲďıĎİčįČĮċĭČĬčīĎĪďĩĐĨđħĒĦđĥĐĤđģĒĢēġĔĠĕğĕĞĔĝēĜĒěēĚĔęĕĘĔėēĖĒĕđĔĐēďĒĎđčĐČď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒėőėŐėŏĕŎēōđŌĐŋĐŊĐŉďňčŇčņčŅčńčŃčłčŁĎŀĐĿĐľĐĽĐļĐĻĐĺĐĹďĸčķčĶčĵčĴčĳčĲčıčİčįċĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢČġĎĠĐğĐĞĐĝĐĜĐěĐĚĐęďĘčėČĖċĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĕŖēŕđŔĐœĐŒĐőďŐčŏčŎčōčŌčŋčŊčŉčňčŇčņĎŇďňđňēňĕňėňęňěňĝňğŇĠņġŅĠńğŃĞłĝŁĜŀěĿęľėĽĕļēĻđĺďĹčĸċķċĶċĵċĴċĳċĲČıĎİĐįĐĮĐĭĐĬĐīĐĪĐĩďĨčħčĦčĥčĤčģčĢčġĎĠĐğĐĞĐĝĐĜĐěĐĚĐęďĘčėČĖċĕĊĔĊēĊĒĊđĊĐĊď","ĤŤĥţĦŢħšĨŠĩşĪşīşĬşĭşĮşįşİşİŞİŝİŜİśİŚİřİŘıŗĲŖıŕİŔįœĮœĭœĬœīœĪœĩœĨœħœĦœĥœĤœģœĢœġœĠœğœĞœĝœĜœěœĚœęœĘœėœĖŒĕőĔŐēŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞşĝşĜşěşĚşęşĘşėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖčŕČŔċœĊŒĊőĊŐĊŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊľĊĿĊŀĊŀĊĿĊľċĽČļčĻĎĺďĹĐĸđķĒĶēĵĔĴĕĳĖĲėıĘİęİĚİěİĜİĝİĞİğİĠİġİĢİģİĤİĥİĦİħİĨİĩİĪİīİĬİĭİĮİįİİİıįĲĮĳĭĴĬĵīĶĪķĩĸĨĹħĺĦĹĥĸĤķģĶĢĵġĴĠĳğĲĞıĝİĜİěİĚİęİĘİėİĖİĕİĔİēİĒİđİĐįď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒėőėŐėŏĕŎēōđŌĐŋĐŊĐŉďňčŇčņčŅčńčŃčłčŁĎŀĐĿĐľĐĽĐļĐĻĐĺĐĹďĸčķčĶčĵčĴčĳčĲčıĎİĐįĐĮĐĭĐĬĐīĐĪĐĩďĨčħčĦĎĥďĤĐģđĢĒġēĠĔğĖĞĘğĚĠěġĜĠĝğğĞġĝģĝĥĞħğĩĠĪġĪĠīğĭĞįĝıĝĳĞĵğķĠĸġĹĢĸġķĠĶğĶĞĶĝĶĜĶěĶĚĶęĶĘĶėĵĖĴĕĳĔĲēıĒİđįĐĮď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒėőėŐėŏĕŎēōđŌĐŋĐŊĐŉďňčŇčņčŅčńčŃčłčŁčŀčĿċľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠČğčĞĎğďĠđĠēĠĕĠėĠęğĚĞěğĜĠĞĠĠĠĢĠĤĠĦğħĞĨĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜď","ĤŤĥţĦŢħšĨŠĩşĪşīşĬşĭşĮşįşİşİŞİŝİŜİśİŚİřİŘİŗİŖİŕİŔİœİŒıőĲŐĳŏĲŎıōİŌİŋİŊİŉİňıŇĲņĳŅĴńĵŃĶłķŁĸŀĹĿĺľĹĽĸļķĻĶĺĵĹĴĸĳķĲĶĳĵĴĴĵĳĶĲķıĸİĹįĺĮĹĭĸĮķįĶİĵİĴİĳįĲĮıĭİĬįīĮĭĭįĬİīİĪİĩİĨİħİĦİĥİĤİģİĢİġİĠİğİĞİĝİĜİěİĚİęİĘİėİėİėİĖįĕĮĔĭēĬĒīđĪĐĩďĨĎħčĦČĥċĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĞĊğĊĠĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤĥţĦŢħšĨŠĩşĪŝīśĬřĭŗĮŕįœİőıŐĲŏĳŎĴōĵŌĶŋķŊĸŉĹŊĸŉķňĶŇĵņĴŅĳńĲŃıłİŁįŀĮľĭļĬĺīĸĪĶĩĴĨĲħİĦİĥİĤİģİĢİġĮĠĬğĪĞĨĝĦĜĤěĢĚĠęĞĘĜėĚĖęĕĘĔėēĘĒęđĚĐěďĜĎĝčĞĎğďĠĐġĐĢĐģĐĤĐĥĐĦďħĎĨčĩĎĨďħĐĦĐĥĐĤĐĤĐĥĐĦďħĎĨčĩČĪċīĊĬĊĭĊĮĊįĊİĊıĊĲĊĳĊĴĊĵĊĶċķČĸčĹĎĸďķĐĶđĵĒĴēĳĔĲĕıĖİėįĘĮĘĬĘĪĘĨĘĦĘĤĘĢĘĠĘĞĘĜĘĚĘĘĘĖĘĔĘĒĘĐėĎ","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĕŖēŕđŔĐœĐŒĐőďŐčŏčŎčōčŌčŋčŊčŉĎňĐŇĐņĐŅĐńĐŃĐłĐŁďŀčĿčľĎĽďļĐĻđĺĒĹēĸĔķĖĶĘķĚĸěĹĜĸĝķğĶġĵģĵĥĶħķĩĸĪĹĪĸīķĭĶįĵıĵĳĶĵķķĸĸĹĹĺĸĹķĸĶĸĵĸĴĸĳĸĲĸıĸİķİĶİĵİĴİĳİĲİıİİİįĮĮĬĭĪĬĨīĦĪĤĩĢĨĠħĠĦĠĥĠĤĠģĠĢĠġĠĠĠğĞĞĜĝĚĜĘěĖĚĔęĒĘĐėďĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒėőėŐėŏĕŎēōđŌďŋčŊċŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲČıĎİĐįĐĮĐĭĐĬĐīĐĪĐĩďĨčħčĦĎĥďĤĐģđĢĒġēĠĔĠĕğėĞęĝěĝĝĞğğġĠĢġĢĠģğĥĞħĝĩĜīěĭěįĜıĝĳĞĵğķĠĸġĹĢĸġķĠĶĠĵĠĶĠķğķĞķĝķĜķěķĚķęķĘķėĶĖĵĕĴĔĳēĲĒıđİĐįď","ĤŤĥţĦŢħšĨŠĩşĪşīşĬşĭşĮşįşİşİŞİŝİŜİśİŚİřİŘİŗİŖİŕİŔİœİŒİőİŐıŏĲŎıōİŌİŋİŊİŉİňıŇĲņĳŅĴńĵŃĶłķŁĸŀĹĿĺľĹľĸĿķŀĶŀĵŀĴĿĳľĲĽıļİĻįĺĮĺĭĻĬĽīĿĪŀĩŀĨŀħŀĦŀĥŀĤŀģŀĢŀġŀĠŀğŀĞŀĝŀĜŀěŀĚŀęłĘńėņĖŇĕňĔŉēňĒŇđņĐŅďńĎŃčłČŁċŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞşĝşĜşěşĚşęşĘşėşĖŞĕŝĔŜēśĒŚđřĐŘďŗĎŖčŕČŔċœČŒčőĎŐďŏĐŎĐōĐŌĐŋĐŊĐŉďňĎŇčņČŅċńĊŃĊłĊŁĊŀĊĿĊľĊľĊĿĊŀĊŀĊĿĊľċĽČļčĻĎĺďĹĐĸđķĒĶđĵĐĴďĳĎĲčıČİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖĥėĤĘģęģĚģěģĜģĝģĞģğģĠģġģĢģģģĤģĥģĦģħģĨģĩģĪĥīħĬĩĭīĮĭįįİııĲİıİİİįİĮİĭİĬİīİĪİĩİĨİħİĦıĥĲĤĳģĴĢĵġĶĠķğĸĞĸĝĸĜĸěĸĚĸęĸĘķėĶĖĵĕĴĔĳēĲĒıđİĐįď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĕŖēŕđŔĐœĐŒĐőďŐčŏčŎčōčŌčŋčŊčŉďňđŇđņđŅđńđŃđłđŁđŀđĿĒľđĽĐļďĻĎĺčĹČĸċķČĶčĵĎĴďĳĐĲđıĒİēįĕĮėįęİĚıěĲĜĳĝĴĞĵğĶĠķġĸĢĹģĸĤķĥĶĦĵħĴĨĳĩĲĪıīİĬİĭįįĮıĭĳĮĵįķİĸıĹĲĸıķİĶįĶĮĶĭĶĬĶīĶĪĶĩĶĨĶħĴĦĲĥİĤĮģĬĢĪġĨĠĦğĦĞĦĝĦĜĦěĦĚĦęĦĘĦėĥĖĤĕģĔĢēġĒĠđğĐĞď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗėŖėŕėŔėœėŒęőĚŐĚŏĘŎĖōĔŌĒŋĐŊĐŉďňčŇčņčŅčńčŃčłčŁĎŀĐĿĐľĐĽĐļĐĻĐĺĐĹďĸčķčĶčĵčĴčĳčĲčıčİčįčĮĎįďİđįĒįēİĕİėİęįĚĮěįĜİĞİĠİĢİĤİĦİĨİĪįīĮĬĭĭĭĮĮįįİİĲİĴİĶįķĮĸĭĹĬĸīķĪĶĩĵĨĴħĲĦİĥĮĤĬģĪĢĨġĦĠĤğĤĞĤĝĤĜĤěĤĚĤęĤĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜď","ĤŤģţĢŢġšĠŠğşĞŝĝśĜřěŗĚŕęœĘőėŏĖŎĕōĔŌēōĒŎđŏĐŐďőĎŒčőĎŐďŏĐŎĐōĐŌĐŋĐŊĐŉďňĎŇčņČŅċńĊŃĊłĊŁċŀČŀčŀĎŀďĿĐľđĽĒļēĻĔĺĕĹĖĸėķĘĶĘĴĘĲĘİĘĮĘĬĘĪĘĨėĦĖĥėĤĘĤęĤĚĤěĤĜĤĝĤĞĤğĤĠĤġĤĢĤģĤĤĤĥĤĦĤħĤĨĤĩĤĪĤīĤĬĤĭĤĮĤįĤİĤıĥİĦİħİĨİĩİĪİīİĬİĭİĮİįıİĲıĳĲĴĳĵĴĶĵķĶĸķĹĸĺĹĺĸĹķĸĶķĵĶĴĵĳĴĲĳıĲİıįİįįİĮİĭįĬĭīīĪĩĩħĨĥħģĦġĥğĤĝģěĢęġėĠĕğēĞđĝď","ĤŬģūĢŪġũĠŨğŧĝŦěťęŤėţĕŢēšđŠďşďŞďŝďŜďśďŚďřďŘĐŗĐŖĐŕĐŔĐœĐŒĐőďŐčŏČŎċōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłČŁĎŀĐĿĐľĐĽĐļĐĻĐĺĐĹďĸčķčĶčĵčĴčĳčĲčıčİčįČĮċĭċĬČīčĪĎĩďĨĐħĐĦĐĥĐĤĐģĐĢĐġďĠčğčĞčĝčĜčěčĚĎęĐĘĒėĒĖĒĕĒĔĒēĒĒĒđĒĐĒď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎģōĤŌĥŋĦŊħŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀıĿĲľıĽİļįĻĮĺĭĹĬĸīķĪĶĩĵĨĴħĳĦĲĥıĤİģįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁċŀČĿčľĎĽďļĐĻđĺĒĹēĸĔķĕĶĖĵėĴĘĳęĲĚıěİĜįĝĮĞĭğĬĠīġĪĠĩğĨĞħĝĦĜĥěĤĚģęĢĘġėĠĖğĕĞĔĝēĜĒěđĚĐęďĘĎėčĖČĕċĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶđĵĐĴĐĳđĲĒıēİĔįĕĮĖĭėĬĘīęĪĚĩěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤğĥĞĦĝħĜĨěĩĚĪęīĘĬėĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎęōĘŌėŋĖŊĕŉĔňēŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶđĵĐĴďĳĎĲčıČİċįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋĦŊħŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀıĿĲľıĽİļįĻĮĺĭĹĬĸīķĪĶĩĵĨĴħĳĦĲĥıĤİģįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌčŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶģĵĤĴĥĳĦĲħıĨİĩįĪĮĩĭĨĬħīĦĪĥĩĤĨģħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐċď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņċŅČńčŃĎłďŁĐŀđĿĒľēĽĔļĕĻĖĺėĹĘĸęķĚĶěĵĜĴĝĳĞĲğıĠİġįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞıŝİŜįśĮŚĭřĬŘīŗĪŖĩŕĨŔħœĦŒĥőĤŐģŏĢŎġŏĠŐğőĞŒĝœĜŔěŕĚŖęŗĘŘėřĖŚĕřĔŘēŗĒŖđŕĐŔďœĎŒďőĐŐđŏĒŎēōĔŌĕŋĖŊėŉĘňęŇĚņěŅĜńĝŃĞłğŁĠŀġĿĢľġĽĠļğĻĞĺĝĹĜĸěķĚĶęĵĘĴėĳĖĲĕıĔİēįĒĮđĭĐĬďīĎĪčĩČĨċħČĦčĥĎĤďģĐĢđġĒĠēğĔĞĕĝĖĜėěĘĚęęĚĘěėĜĖĝĕĞĔğēĠĒġđĢĐģďĤĎĥĎĦďħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤĥţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋĦŊĥŉĤňģŇĢņġŅĠńğŃĞłĝŃĜńěŅĚņęŇĘňėŉĖŊĕŉĔňēŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶġĵĠĴğĳĞĲĝıĜİěįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđħĐĨďĩĎĪčĩČĨċħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĽĠļğĻĞĺĝĹĜĸěķĚĶęĵĘĴĘĳęĲĚıěİĜįĝĮĞĭğĬĠīġĪĢĩģĨĤħĥĦĦħħĨĨĩĩĪĨĩħĨĦħĥĦĤĥģĤĢģġĢĠġğĠĞğĝĞĜĝěĜĚěęĚĘęėĘĖėĕĖĔĕēĕĒĖđėĐĘďęĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıċİČįčĮĎĭďĬĐīđĪĒĩēĨĔħĕĦĖĥėĤĘģęĢĘġėĠĖğĕĞĔĝēĜĒěđĚĐęďęĎĚďĚĐěđĜĒĝēĞĔğĕĠĖĠėğĘĞęĝĚĜěěĜĚĝęĞĘğėĠĖġĕĢĔģēĤĒĥđĦĐħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔēœĒŒđőĐŐďŏĎŎčōČŌċŋĊŊĊŉĊňċŇČņčŅĎńďŃĐłđŁĒŀēĿĔľĕĽĖļėĻĘĺęĺĚĻěļĜĽĝľĞĿğŀĠŁġłĠŁğŀĞĿĝľĜĽěļĚĻęĺĘĹėĸĖķĕĶĔĵĔĴĕĳĖĲėıĘİęįĚĮěĭĜĬĝīĞĪğĩĠĨġħĢĦġĥĠĤğģĞĢĝġĜĠěğĚĞęĝĘĜėěĖĚĕęĔĘēėĒĖđĕĐĔďēĎĒčđČĐċď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņġŅĠńğŃĞłĝŁĜŀěĿĚľęĽĘļėĻĖĺĕĹĔĸēķĒĶēĵĔĴĕĳĖĲėıĘİęįĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĒĤēģĔĢĕġĖĠėğĖĞĖĝėĜĘěęĚĚěěĜĜĝĝĞĞğğĠĠĠġĠĢĠģĠĤĠĥĠĦğħĠĨġĩĢĪģīĤĬĥĭĦĮħįĨİĩıĪİĩįĨĮħĭĦĬĥīĤĪģĩĢĨġħĠĦğĥĞĤĝģĜĢěġĚĠęğĘĞėĝĖĜĕěĔĚēęĒĘđėĐĖď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌďŋĎŊďŉĐňđŇĒņēŅĔńĕŃĖłėŁĘŀęĿĚľěĽĜļĝĻĞĺğĹĠĸġķĢĶġĵĠĴġĳĢĲģıĤİĥįĦĮħĭĨĬĩĭĨĮħįĨİĩİĪįīĮĬĭĭĬĮīįĪİĩıĨĲħĳĦĴĥĵĤĶģķĢĸġĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŤģţĢŢġšĠŠġşĢŞģŝĤŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĿĠŀğŁĞłĝŃĜńěŅĚņęŇĘňėŉĖŊĕŋĔŌēōĒŎđŏĐŐďőĎŒčőČŐċŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦċĥČĤčģĎĢďġĐĠđğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŖĔŗĔŘĕŘĖŗĕŖĔŕĕŔĖœėŒĘőęŐĘŏėŎĖōĕŌĔŋēŊĒŉđňĐŇďņĎŅčńČŃċłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹċĸČķčĶĎĵďĴĐĳđĲĒıēİĔįĕĮĖĭėĬĘīęĪĚĩěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤğĥĞĦĝħĜĨěĩĚĪěīĜĬĝĭĞĮğįĠİġıĢİġįĠĮğĭĞĬĝīĜĪěĩĚĨęħĘĦėĥĖĤĕģĔĢēġĒĠđğĐĞď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖęŕĘŔėœĖŒĕőĔŒēŒĒŒđőĐŐđŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁċŀČŀčŀĎĿďľĐĽđļĐĻďĺĎĹčĸČķċĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘėŗĖŖĕŖĔŗĔŘĕŘĖŗĕŖĔŕĕŔĖœėŒĘőęŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņġŇġňĢŉģŊĤŋĥŌĦōħŎĨŏĩŐĪőīŐĬŏĭŎĮōįŌİŋıŊĲŋĳŌĴōĵŎĶŏķŐĸőĹŒĸőķŐĶŏĵŎĴōĳŌĲŋıŊİŉįňĮŇĭņĬŅīńĪŃĩłĨŁħŀĦĿĥľĤĽģļĢĻġĺĠĹğĸĞķĝĶĜĵěĴĚĳęĲĘıėıĖĲĕĳĔĴēĵĒĶđķĐĸďĹĎĺčĹČĸċķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŤģţĢŢġšĠŠğşĞŞĝŝĜŜěśĚŚęřĘŘęŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌďŋĎŊčŉČňċŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿĊľĊĽĊļĊĻĊĺĊĹĊĸĊķĊĶċĵČĴčĳĎĲďıĐİđįĒįēİĔİĕįĕĮĖĭėĬĘīęĪĚĩěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤğĥĞĦĝħĜĨěĩĚĪęīĘĬėĭĖĮĕįĔİēıĒĲēĳĔĴĕĵĖĶėķĘĸęĹĚĸęķĘĶėĵĖĴĕĳĔĲēıĒİđįĐĮď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞĳŝĴŜĵśĶŚķřĸřĹŚĸřķŘĶŗĵŖĴŕĳŔĲœıŒİőįŐĮŏĭŎĬōīŌĪŋĩŊĨŉĨňĩŇĪņīŅĬńĭŃĮłįŁİŀıĿĲľıĽİļįĻįĺįĹĮĸĭķĬĶīĵĪĴĩĳĨĲħıĦĲĥıĤİģįĢĮġĭĠĬĠīġĪĢĩģĨĤħĥĦĦĦħħĨħĩĦĪĥīĤĬģĭĢĮġįĠİğıĞĲĝĳĜĴěĵĚĶęķĘĸęĹĚĸęķĘĶėĵĖĴĕĳĔĲēıĒİđįĐĮď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦěťĚŤęţĚŢěšĜšĝšĞŠğşĠŞġŝĢŜģśĤŚĥřĦřħřĨŘĩŗĪŖĩŕĨŔħœĦŒĥőĤőģőĢŐġŏĠŎğōĞŌĝŋĜŊěŉĚŉęňĘŇėņĖŅĕńĔŃēłĒŁđŀĐĿďľĎĽčļČĻċĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪČĩĎĨĐħĐĦĐĥĐĤĐģĐĢĐġďĠčğčĞčĝčĜčěčĚĎęĐĘĒėĒĖĒĕĒĔĒēĒĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĝŦěťęŤėţĕŢēšđŠďşďŞďŝďŜďśďŚďřďŘďŗčŖċŕĊŔĊœĊŒĊőĊŐĊŏĊŎĊōĊŌĊŋĊŊČŉĎňĐŇĐņĐŅĐńĐŃĐłĐŁďŀčĿČľċĽĊļĊĻĊĺĊĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊİĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧğŦĠťġťĢŦģŦĤťģŤĢţġŢĠšğŠĞşĝŞĜŝěŜĚśęŚĘřėŘĖŗĕŖĔŕĔŔĕœĖŒėőĘŐęŏĚŎěōĜŌĝŋĞŊğŉĠňġŇĢņģŅĤńĥŃĦłħŁĨŀĩĿĪľīĽĬļĭĻĮĺįĹİĸıķĲĶıķİĸįĸĮķĭĶĬĵīĴĬĳĭĲĮıįİİİıįİĮįĭĮĬĭīĬĪīĩĪĨĩħĨĦħĥĦĤĥģĤĢģġĢĠġğĠĞğĝĞĜĝěĜĚěęĚĘęėĘĖėĕĖĔĕēĔĒēđĒĐđď","ĤŬģūĤŪĥũĦŨħŧħŦĨťĩŤĪţīŢĬšĭŠĮşįŞİŝıŜĲśĳŚĴřĵŘĴŗĳŖĲŕıŔİœįŒĮőĭŐĭŐĮŐįŏĮŎĭōĬŌīŋĪŊĩŉĨňħŇĦņĥŅĤńģŃģłĤŁĥŀĤĿģľĤĽĥļĦĻħĺĨĹĩĸĪķīĶīĵĪĴĩĳĨĲħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĨĝħĜĦěĥĚĤęģĘĢėġĖĠĕğĔĞēĝĒĜđěĐĚďęĎĘčėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜĕśĖŚėřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎġōĢŌģŋĤŊĥŉĦňĥŇĤņģŅĢńġŃĠłğŁĞŀĝĿĜľěĽĚļęĻĘĺėĹĖĸĕķĕĶĕĵĕĴĕĳĕĲĕıĕİĕįēĮđĭĐĬĐīĐĪĐĩďĨčħčĦčĥčĤčģčĢčġĎĠĐğĐĞĐĝĐĜĐěĐĚĐęďĘčėčĖčĕčĔčēčĒčđčĐčď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĔŜēśĒŚđřĐŘđŗĒŖđŗĐŘďřĎŚčśČŜċŝĊŞĊşĊŠĊšĊŠċşČŞčŝĎŜďśĐŚđřĒŘēŗĔŖĕŕĖŔėœĘŒęőĚŐěŏĚŎęōĘŌęŋĚŊěŉĜňĝŇĞņğŅĠńġŃĢłģŁĤŀģĿĢľġĽĠļğĻĞĺĝĹĜĸěķĚĶęĵĘĴėĳĖĲĕıĔİĔįĕĮĖĭėĬĘīęĪĚĩěĨĜĩĝĪĞĪğĪĠĩġĨĢħģĦĤĥĥĤĦģħĢĨġĩĠĪğīĞĬĝĭĜĮěįĚİęıĚĲěĳĜĴĝĵĞĶğķĠĸġĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŬĥūĦŪħũĨũĩŨĩŧĩŦĩťĩŤĩţĩŢĨšħŠĨşĩŞĩŝĩŜĩśĩŚĩřĩřĩřĩřĩřĩřĩřĨŘĨŗĩŖĩŕĩŔĩœĩŒĩőĩőĩőĩőĩőĩőĩőĨŐĨŏĩŎĩōĩŌĩŋĩŊĩŉĩŉĩŉĩŉĩŉĩŉĩŉĨňĨŇĩņĩŅĩńĩŃĩłĩŁĩŀĩĿĨľħĽĦĽĥľĤĿģŀĤŁĥŀĦĿħľĨĽĩļĪĻīĺĬĹĭĸĮķįĶİĵıĴĲĳĳĲĴıĵİĴįĳĮĳĭĴĬĵīĶĪķĩĸĨĹħĺĦĹĥĸĤķģĶĢĵġĴĠĳğĲĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĔħēĦĒĥđĤĐģď","ĤŬģūĢŪġũĠŨğŧğŦğťğŤğţğŢğšğŠğşĝŞěŝęŜėśĕŚēřđŘďŗďŖďŕďŔďœďŒďőďŐďŏčŎċōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁċŀčĿĎľďĽĐļđĻĒĺēĹĔĸĕķĖĶėĵĘĴęĳęĲęıęıęıęıęıęıęıęıęıęıĘİėįĘĮęĭęĬęīęĪęĩęĩęĩęĩęĩęĩęĩęĩĘĨĘħęĦęĥęĤęģęĢęġęġęġęġęġęġęġĘĠęğĚĞęĝęĜęěęĚęęęęęęęęęęęęęęĘĘėĘĖęĕęĔęēęĒęđęđęđĚđěđĜđĝđĞĐğđĠĒġđġđġđġđġđġđġđġđġđġđġđġĐĠďğĐĞđĝđĜđěđĚđęđęđęđęđęđęđęđęĐĘĐėđĖđĕđĔđēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦěťĚŤęţĘŢėšĖŠĕšĔšēšĒšđšđšđšđšđšđšđšĐŠďşĐŞđŝđŜđśđŚđřđřđřđřđřđřđřĐŘďŗĐŖđŕđŔđœđŒđőđőđőđőđőđőđőĐŐđŏĒŎđōđŌđŋđŊđŉđŉđŉđŉđŉđŉđŉĐňďŇĐņđŅđńđŃđłđŁđŀđĿĐľďĽĎļčĻČĺċĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪČĩĎĨĐħĐĦĐĥĐĤĐģĐĢĐġďĠčğčĞčĝčĜčěčĚĎęĐĘĒėĒĖĒĕĒĔĒēĒĒĒđĒĐĒď","ĤŬĥūĦŪħũĨũĩŨĩŧĩŦĩťĩŤĩţĩŢĨšħŠĨşĩŞĩŝĩŜĩśĩŚĩřĩřĪřīřĬřĭřĮŘįŗİŘıřıřıřıřıřıřĲřĳřĴřĵřĶřķŘĸřĹŚĹřĹřĹřĹřĹřĹřĹřĹřĹřĹřĹřĸŘķŗĸŖĹŕĹŔĹœĹŒĹőĹőĹőĹőĹőĹőĹőĸŐķŏĸŎĹōĹŌĹŋĹŊĹŉĹŉĹŉĹŉĹŉĹŉĹŉĸňķŇĸņĹŅĹńĹŃĹłĹŁĹŀĹĿĸľķĽĶļĵĻĴĺĳĹĲĸıķįĶĭĵīĴĩĳħĲĥıģİġİğİĝİěıęĲėĳĕĴēĵđĶďķčĸČĸċĸĊĸĊĸĊĸĊĸĊĸċĹČĺčĻĎļďĽĐľđĿđŀđŁđłđŃđńđŅđņĐŇđňĒŉđŉđŉđŉđŉđŉđŉđŉđŉđŉđŉđŉĐňĐŇđņđŅđńđŃđłđŁđŀđĿĐľďĽĎļčĻčĺĎĹďĸĐķĐĶĐĵĐĴĐĳĐĲĐıďİčįčĮčĭčĬčīčĪčĩĎĨĐħĐĦĐĥĐĤĐģĐĢĐġďĠčğčĞčĝčĜčěčĚčęĎĘĐėĐĖĐĕĐĔĐēĐĒĐđďĐčď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞĳŝĴŝĵŞĶşķŠĸšĹŢĸšķŠĶŠĵşĴŞĳŞĲşıŠİŠįŠĮŠĭŠĬŠīşĪŞĩŝĨŜħśĦŚĥřĤŘģŗĢŘġŘĠŘğŘĞŘĝŘĜŗěŖĚŕęŔĘŔėŕĖŖĕŗĔŘēŘĒŘđŗĐŖďŕĎŔčœČŒċőĊŐĊŏċŎČōčŌĎŋďŊĐŉđňĒŇēņĔŅĕńĖŃėłĘŁęŀĚĿěľĜĽĝļĞĻğĺĠĹġĸġķĢĶġķĠĸğĹĞĸĝķĜĶěĵĚĴęĳęĲęıęıĘİĘįęĮęĭęĬęīęĪęĩęĩęĩęĩęĩĘĨęħĚĦęĥęĤęģęĢęġęġęġęġęġĘĠĘğęĞęĝęĜęěęĚęęęęęęęęęęĘĘĘėęĖęĕęĔęēęĒęđęĐęď","ĤŬĥūĦŪħũĨŨĩŧĪŦĩťĨŤħţĦŢĥšĦŠĦşĥŞĤŝģŜĢśġŚĠřğŘĞŗĝŖĜŕěŔĚœęŒęőĚŐěŏĜŎĝōĞŌğŋĠŊġŉĠňğŇĞņĝŅĜńěŃĚłęŁĘŀėĿĖľĕĽĔļĕĻĖĺėĹĘĸęķĚĶěĵĜĴĝĳĞĲğıĠİġįĢĮģĭĤĬĥīĦĪħĩĨĨħħĦĦĥĥĤĤģģĢĢġġĢĠģğĤĞĥĝĦĜħěĨĚĩęĪĘīėĬĖĭĕĮĔįēİĒıđĲĐĳďĴĎĵčĶČķČĸčĹĎĺďĻĐĺđĹĐĸď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞĳŝĴŝĵŞĶşķŠĸšĹŢĸšķŠĶşĵŞĴŝĳŜĲśıŚĲřĳŘĴŗĴŖĳŕĲŔıœİŒįőĮŐĭŏĬŎīōĪŌĩŋĨŊħŉĦňĥŇĤņģŅĢńġŃĠłğŁĞŀĝĿĜľěĽĚļęĻĘĺėĹĖĸĕķĔĶĔĵĕĴĖĳėĲĘıęİĚįěĮĜįĝİĞİğįĠĮġĭĢĬģīĤĪĥĩĦĨħħĨĦĩĥĪĤīģĬĢĭġĮĠįğİĞıĝĲĜĳĜĴĝĵĞĶğķĠĸġĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦď","ĤŬģūĢŪġũĠŨġŧĢŦġťĠŤĠţġŢĢšģŠģşģŞģŝĢŜġśĠŚğřĞŘĝŗĜŖěŕĚŔęœĘŒėőĖŐĕŏĔŎēōĒŌđŋĐŊďŉĐňđŇĒņđŅĐńđŃĒłēŁĔŀĕĿĖľėĽĘļęĻĚĺěĹĜĸĝķĜĶěĵĜĴĝĳĞĲğıĠİġįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŤęŤĚţěŢĜšĝŠĞşğŞĠŝġŜĠśğŚĠřġŘġŗĢŖĢŕġŔĠœğŒĞőĝŐĜŏěŎĚōęŌĘŋėŊĖŉĕňĔŇēņĒŅđńĐŃďłĎŁčŀČĿċľČĽčļĎĻďĺĐĹđĸĒķēĶĔķĕĸĖĸėķĘĶęĵĚĴěĳĜĲĝıĞİĝįĜĮěĭĜĬĝīĞĪğĩĠĨġĨĢħġĦĠĥğĤĞģĝĢĜġěĠĚğęĞĘĝėĜĖěĕĚĔęēĘĒėđĖĐĕďĔĐēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢęšĘŠėşĖŞĕŝĕŜĖśėŚėřĘŘęŗĚŖěŕĜŔĝœĞŒğőĠŐġŏĢŎġŎĠōğŌğŋĠŊġŉĢňģŇĤņĥŅĦńħŃĨłĩŁĪŀīĿĬľĭĽĮļįĻİĺıĺĲĻĳļĴĽĵľĶĿķŀĸŁĹłĸŁķŀĶĿĵľĴĽĳļĲĻıĺİĹįĸįķİĶıĵĲĴĳĳĴĲĵıĶİĵįĴĮĳĭĲĬıīİĪįĩĮĨĭħĬĦīĥĪĤĩģĨĢħġĨĠĩğĪĞĩğĨĠħĠĦĠĥĠĤĠģğĢĞġĝĠĜğěĞĚĝěĜĜěĝĚĞęğĘĠėġĖĢĕģĔĤēĥĒĦđħĐĨďĩĎĪčĩČĨċħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİŠışĲŞĳŝĴŜĵśĶŚķřĸŘĹŗĺŖĹŕĸŔĸœĸŒĸőķŐĶŏĵŎĴōĳŌĲŋıŊİŉįňĮŇĭņĬŅīńĪŃĩłĨŁħŁĦłĦŁħŀĨĿĩľĪĽīļĬĻĭĺĮĹįĸİķıĶĲĵĳĴĴĳĵĲĶıķİĸİĹİĺİĻįĺĮĹĭĸĬķīĶĪĵĩĴĨĳħĲĦıĥİĥįĦĮħĭĨĬĨīĨĪĨĩĨĨħħĨĦĨĥħĤĦģĥĢĤġģĠĢğĢĞģĝĤĜĥěĦĚħęĨĘĨėĨĖħĕĦĔĥēĤĒģđĢĐġďġĎĢčġČĠċğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬĤūĥŪĦũħŨĨŧĩŦĪŦīŧĬŨĭŨĮŧĮŦįťİŤıţĲŢĳšĴŠĳşĲŞĲşĳŠĴŠĵşĴŞĳŝĲŜıśİŚįřĮŘĮŗįŖİŕıŔĲœĳŒĴőĵŐĶŏĵŎĴōĳŌĲŋıŊİŉįňĮŇĭņĬŅīńĪŃĩłĨŁħŀĦĿĥľĤĽģļĢĻġĺĠĹğĸĞķĝĶĜĵěĴĚĳęĲĘıėİĖįĕĮĔĭēĬĒīđĪĐĩĐĨđħĒĦđĥĐĤďģĎĢčġČĠċğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĞťğŤĠţġŢĢšģŠĤşĥŞĦŝħŜĨśĩŚĪřīŘĬŗĭŖĮŕįŖİŗįŘĮŘĭŗĬŖīŕĪŔĩœĨŒħőĦŐĥŏĤŎģōĢŌġŋĠŊğŉĞňĝŇĜňěňĚňęŇĘņėŇĖňĕŉĔňĕŇĖňėňĘŇėņĖŅĕńĔŃĔłĕŁĖŀĕĿĔľēĽĒļđĻđĺĒĹēĸĔķĕĶĖĵėĴĘĳęĲĚıěĲĜĳĝĴĞĵğĵĠĴġĳĢĲģıĤİĥįĦĮħĭĨĬĩĬĪīĪĪĪĩĪĨĪħīĦĬĥĬĤĬģĭĢĭġĬĠīğīĞĬĝĬĜĭěĮĚįęİĘıėĲĖıĕİĔįēĮĒĭđĬĐīď","ĤŬĥūĦŪħũĨŨĩŧĪŦĩŧĨŨħŨĦŨĥŨĤŨģŨĢŨĢŧġŦĠťğŤğţĠŢġšĢŠģşĢŞġŝĠŜğśĞŚĝřĜŘěŗĚŖęŕĘŔėœĖŒĕőĔŐēŏĒŎđōĐŌđŋĒŊēŉĔŉĕŉĖŉėŉĘňęŇĚņęŅĘńėŃĖłĕŁĔŁēŀĒĿđľĐĽďļĎĻčĺČĹċĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢČġĎĠĐğĐĞĐĝĐĜĐěĐĚĐęďĘčėčĖčĕčĔĎēĐĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜŤěţĚŢĚšěŠĜşĝŞĞŝğŜĠśġŚĢřģŘĤŗĥŖĦŕħŔĨœĩŒĪőīŐĬŏĭŎĮŏįŐİőıŒİőįŐĮŏĭŎĬōīŌĪŋĩŊĨŉħŉĦŉĥŉĤŉģŉĢŉġŉĠŉğŉĞŉĝňĜŇěņĚŅęńĘŃėłĖŁĕŁĔŀēĿĒľđĽĐļďĻĎĺčĹČĹċĹĊĸĊķĊĶĊĵĊĴĊĳĊĲĊıĊİĊįĊĮĊĭĊĬĊīĊĪĊĩĊĨĊħĊĦĊĥĊĤĊģĊĢĊġĊĠĊğĊĞċĝČĜčěĎĚďęĐĘđėĒĖđĕĐĔďēĎĒčđČĐċď","ĤŬģūĢŪġũĠŨğŧĝŦěťęŤęţęŢęšęŠęşěŞĝŝğŜġśģŚĥřħŘĩŗĩŖĩŕĩŔĩœĩŒĩőĩŐĩŏĪŎīōĬŌĭŋĮŊįŉİňıŇĲņıŅİńįŃĮłĭŁĬŀīĿĪľĩĽĨļħĻĦĺĥĹĤĸģķĢĶġĵĠĴğĳĠĲġıĢİġįĠĮğĭĞĬĝīĜĪěĩěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤğĥĞĦĝħĜĨěĩĚĪęīĘĬėĭĖĮĕįĔİēıĒİđįĐĮď","ĤŬĥūĦŪħũĨŨĩŧĪŦĩŧĨŨħŨĦŨĥŧĤŦģťĢŤġţĠŢğšĞŠĝşĜŞěŝĚŜęśĘŚėřĖŘĕŗĔŖēŕĒŔđœĐŒďőĎŒčőČŐċŏĊŎĊōĊŌĊŋĊŊĊŉĊňĊŇĊņĊŅĊńĊŃĊłČŁĎŀĐĿĐľĐĽĐļĐĻĐĺĐĹĐĸĐķĒĶĔĵĖĴĘĳĚĲĜıĞİĠįġĮĢĭģĬĤīĥĪĦĩħĨĨħĨĦĨĥĨĤħģħĢĦĢĥġĤĠĥğĦĞħĝĨĜĩĜĪĜīĝĬĝĭĝĮĜĮěĮĚĮęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĐĤď","ĤŬģūĢŪġũĠŨğŧĝŦěťęŤėţĕŢēšđŠďşďŞďŝďŜďśďŚďřĐŘĒŗĒŖĒŕĒŔĒœĒŒĒőĒŐĒŏēŎĔōĕŌĖŋėŊĘŉęňĚŇěņĜŅĝńĞŃğłĠŁġŀĢĿģľĤĿĥŀĦŀħĿĦľĥĽĤļģĻĢĺĢĹģĸĤĸĥĸĦķħĶĨĵĩĴĪĳīĲĬıĭİĮįįĮİĭıĬĲīĳĪĴĩĵĨĶħķĦĸĥĹĤĸģķĢĶġĵĠĴğĳĞĲĝıĜİěįĚįęįĘįėįĖĮĕĭĔĬēīĒĪđĩĐĨď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĝŤĞţĝŢĝšĜŠěşĚŞęşĘŠėšĖŢėšĘŠęşĚŞěŝĜŜĝśĞŚğřĠŘġŗĢŖģŕĤŔĥœĦŒħőĨŐĩŏĪŎīōĬōĭŎĮŏįŐİőıŒİőįŐĮŏĭŎĬōīŌĪŋĩŊĨŉħňĦŇĤņĢŅĠńĞŃĜłĚŁĘŀĖĿĖľĖĽėļęĻěĺĝĹğĸġķġĶġĵġĴġĳġĲġıġİġįĢĮģĭĤĬĥīĦĪħĩĨĨĩħĪĦīĥĬĤĭģĮĢįġİĠığĲĞıĝİĜįěĮĚĭęĬĘīėĪĖĩĕĨĖħėĦĘĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚĎęďĘĐėđĖĒĕēĔĔēĕĒĖđėĐĘďęĎĚčęČĘċėĊĖĊĖĊėĊĘĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĞŤğţĠŢġšĢŠģşĤŞĥŝĦŜħśĨŚĩřĪŘīŗĬŖĭŕĮŔįœİŒıőĲŐĳŏĴŎĵōĶŌķŋĸŌĹōĺŎĻŏļŐĻőĺŐĹŏĸŎķōĶŌĵŋĴŊĳŉĲňıŇİņįŅĮńĭŃĬłīŁĪŀĩĿĨľħĽĦļĥĻĤĺģĹĢĸġķĠĶğĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħđĦđĥđĤđģđĢđġđĠđğďĞčĝċĜĊěĊĚĊęĊĘĊėĊĖĊĕČĔĎēĐĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧĞŦĞťğŤĠţġŢĢšģŠĤşĥŞĦŝħŜĨśĩŚĪśīŜĬŝĭŞĮşįŠİšıŢİšįŠĮşĭŞĬŝīŜĪśĩŚĨřħŘĦŗĥŖĤŕģŔĢœġŒĠőğŐĞŏĝŎĜōěŌĚŋęŊĘŉėŉĖňĕŇĔňēŉĒŉđŉĐŉďŉĎňčŇČņČŅčńĎŃďłĐŁđŁđŁđŁđŁđŁđŁđŁđŁđŁđŁđŁđŁĐŀĐĿđľđĽđļđĻđĺđĹđĹđĹđĹđĹđĹđĹĐĸĐķđĶđĵđĴđĳđĲđıđİđįĐĮďĭĎĬčīČĪċĩĊĨĊħĊĦĊĥĊĤĊģĊĢČġĎĠĐğĐĞĐĝĐĜĐěĐĚĐęďĘčėčĖčĕčĔčēčĒčđčĐčď","ĤŬĥūĦŪħũĨŨĩŧĪŦĩťĨŤħţĦŢħšĨŠĩşĪŞīŝĬŜĭśĮŚįřİŘıŗĲŖıŕİŔįœĮŒĭőĬŐīŏĪŎĩōĨŌħŋħŊĨŉĩňĩŇĩņĩŅĨńħŃĦłĥŁĤŁģŁĢŁġŁġŁġŁġŁġŁġŁĠŀğĿĠľġĽġļġĻġĺġĹġĹġĹġĹġĹġĹġĹĠĸğĹĞĺĝĹĜĹěĹĚĹęĹęĹĚĹěĹĜĹĝĹĞĹğĸĠĸġĹġĹġĹġĹġĹġĹġĹĢĹģĹĤĹĥĹĦĹħĸĨĹĩĺĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĩĹĨĸĨķĩĶĩĵĩĴĩĳĩĲĩıĩİĩįĨĮħĭĦĬħīĨĪĩĩĪĨīħĬĦĭĥĮĤįģİĢİġıĠığıĞıĝıĜıěıĚİęİĘįĘİęįĚįěĮĜĮěĮĚĭęĭĘĬėīĖĪĕĩĔĨēħĒĦđĥĐĤď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦěťĚŤęţĘŢėšĖšĕšĔšēšĒšđšđšđšđšđšđšĐŠďşĐŞđŝđŜđśđŚđřđřđřđřđřđřđřĐŘđŗĒŖđŕđŔđœđŒĒőēŐĔŏĕŎĖōėŌĘŋęŊĚŉěňĜŇĝņĞŅğńĠŃġłĢŁģŀĤĿĥľĦĿħŀĨŁĩłĨŁħŀĦĿĥľĤĽģļĢĻġĺĠĹğĸĞķĞĶĞĵĞĴĝĳĜĲěıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđħĐĦďĥĎĤčģČĢċġĊĠĊğĊĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬĥūĦŪħũĨũĩŨĪŧīŦĬŦĭŧĮŨįũİŨıŧĲŦıŧıŨİũįũĮũĭũĬũīũĪũĩũĨŨħŧĦŨĥũĤũģũĢũġũĠũğũĞŨĝŧĜŦěŦĚŧęŨĘũėũĖŨĕŧĔŦēťĒŤđţđŢđšđšđšĐŠđşĒŞđŝđŜđśđŚđřđřđřđřđřđřĐŘĐŗđŖđŕđŔĒœēŒĔőĕŐĖŏėŎĘōęŌĚŋěŊĜŉĝňĞŇğňĠňġňĢňģŇĤņĥŅĥńĦńħńĨńĩńĪŃīłĪŁĪŀĪĿīľĬĽĬļĬĻĬĺīĹĪĸĪķĪĶīĵĬĴĭĳĮĲįıİİıįĲĮĳĭĴĬĵīĶĪķĩĸĨĹħĺĦĹĦĸħķĨĶĨĵħĴĦĳĥĲĤıģİĢįġĮĠĭğĬĞīĝĪĜĩěĨĚħęĨĘĩėĪĖĩėĨĘħęĦĚĥěĤĜģĝĢĞġğĠĠğġĞĢĝģĜĤěĥĚĦęħĘĨėĩĘĪęīĚĬěĭĜĮĝįĞİğıĠĲġĳĢĴĢĵĢĶĢķġĸĢĹġĸĢķģĶģĵĤĴĤĳĥĲĥıĤİģįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠēğĒĞđĝĐĜďěĎĚčęČĘċėĊĖĊĕĊĔĊēĊĒĊđĊĐĊď","ĤŬģūĢŪġũĠŨğŧĞŦĝťĜťěŦĚŧęŨĘŨėŨĖŧĕŦĔťēŤĒţđŢĐšďšĎŢčšČŠċşĊŞĊŝĊŜĊśĊŚĊřċŘČŗčŖĎŕďŔĐœđŒĒőēŐĔŏĕŎĖōėŌĘŋęŊĚŉěňĜŇĝņĞŅğńĠŃġłĢŁģŀĤĿĥľĦĽħļĨĻĩĺĪĹīĸĬķĭĶĮĵįĴİĴıĵİĶıķĲĸĲĹıĺİĹįĺĮĻĭļĬĽīľĪĿĩŀĨŁħłħŃĨńĩŅĪņīŇĬňĭŉĮŊįŋİŌıōĲŎĳŏĴŐĵőĶŒķœĸŔĹŕĺŖĻŗļŘĻřĺŘĹŘĹŘĺŘĻŗĺŖĹŕĸŔķœĶŒĵőĴŐĳŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŅĨńħŃĦłĥŁĤŀģĿĢľġĽĠļğĻĞĺĞĹĝĸĜķĜĶěĵĚĴęĳĘĲėıĖİĕįĔĮēĭĒĬđīĐĪďĩĎĨčħčĦčĥčĤčģčĢčġčĠčğċĞĊĝĊĜĊěĊĚĊęĊĘĊėĊĖĊĕČĔĎēĐĒĒđĒĐĒď","ĤŬģūĢŪġũĠŨğŧğŦĠťġŤĢŤģŤĤŤĤŤĥŤĥŤĥţĥŢĥšĥŠĤşĤŞĥŝĦŜħśĨŚĩřĪřīŘĬŗĭŖĬŕĬŔĬœīŒĪőĩŐĨŏħŎĦōĥŌĤŋģŊĢŉġňĠŇĠņĠŅĠńĠŃĠłĠŁĠŀĠĿĞľĜĽĚļĘĻĖĺĔĹĒĸĐķĐĶĐĵĐĴĐĳĐĲĐıĐİĐįďĮĎĭčĬĎīďĪĐĩđĨĒħēĦĔĥĕĥĖĥėĤĘĤęģĚĢěĢĜġĝĠĞğğĞĠĝġĜĢěģĚĤęĥĘĦėħĖĨĕĩĔĨēħĒĦđĥĐĤď","ĤŬģūĢŪġũĠŨğŧğŦğťğŤğţğŢğšğŠğşĝŞěŝęŜėśĕŚēřđŘďŗďŖĐŕĒŔĔœĖŒĘőĚŐĜŏĝŎĞōğŌĠŋġŊĢŉģňĤŇĥņĦŅħńĨŃĩłĪŁīŀīĿīľīĽīļĬĻīĺīĹīĸīķīĶīĵīĵīĶīķĪĸĩĸĨĸħĹĦĺĥĹĥĸĦķħĶĨĵĨĴĨĳħĲħıĦİĥįĤĮģĭĤĬĥīĦĪħĩĨĨĩħĪĦĩĥĨĤħģĦĢĥġĤĠģğĢĞġĝĠĜĠěĠĚğęĞĘĝėĜĖěĕĚĔęēĘĒėđĖĐĕď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦěťĚŤęţĘŢėšĖŢĕšĔšēšĒšđšđšđšđšđšđšĐŠĐşđŞđŝđŜđśđŚđřđřđřđřđřđřĐŘĐŗđŖđŕđŔđœđŒđőđŐđŏĐŎďōĎŌčŋČŊċŉĊňĊŇĊņĊŅĊńĊŃĊłĊŁĊŀĊĿċľČĽčļĎĻďĺĐĹđĸĒķēĶĔĵĕĴĖĳėĲĘıęİĚįěĮĜĭĝĬĞīğĪĠĩġĨĢħģĦĤĥĥĤĦģħĢĨġĩĠĪĠīĠĬğīĞĪĞĩğĩĠĨĠħğĦĞĥĝĤĜģěĢĚġęĠĘğĘĞėĝĖĜėĜĘĝĘĞĘĝėĜĖěĕĚĔęēĘĒėēĖĔĕĕĖĖėėĘĘėęĖĚĕěĕĜĖĝėĞĘğęĠĚġěĢĜģĝĤĞĥğĦĠħġĨĢĩģĪĤīĥĬĦĭħĮĨįĩİĪıīĲĬĳĭĴĮĵįĶİķıĸĲĹıĸİķįķĮĸĭĹĬĺīĻĪļĩĽĨľĩĿĪŀīŁĬłĭŃĮńįŅİņıŇĲňĳŉĴŊĵŋĶŌķōĸŎĹŏĹŐĹőĹŒĹœĹŔĹŕĹŖĸŗĹŘĺřĹřĹřĹřĹřĹřĹřĹřĹřĹřĹřĸŘĸŗĹŖĹŕĹŔĹœĹŒĹőĹŐĹŏĸŎķōĶŌĵŋĴŊĳŉĲňıňİŇįņĮŅĭńĬŃīłĪŁĩŀĨĿħľĦĽĥļĤĻģĺĢĹġĸĠķğĶĞĵĝĴĜĳěĲĚıęİĘįėĮĖĭĕĬĔīēĪĒĩđĨĐħďĦĎĥčĤČģċĢĊġĊĠĊĠĊĠĊğĊĞĊĝĊĜĊěĊĚĊęċĘČėčĖĎĕďĔĐēđĒĒđĒĐĒď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦĜťĝŤĞţğŢĠšġšġšġšġšġšġšġšġšġšġšĠŠġşĢŞġŝġŜġśġŚġřġřġřġřġřġřġřĠŘĠŗġŖġŕġŔĢœģŒĤőĥŐĦŏħŎĨōĩŌĪŋīŊĬŉĭňĮŇįņİŅıńİŃįłĮŁĭŁĬłīłĪŁĩŁĪŁĩŀĨĿħľĨľĩĿĪĿīĿĬľĭľĮľįĽİļİĻİĺİĹįĸįķĮĶĮĵĭĴĬĳīĲĪıĩİĨįħĮĦĭĥĬĤīģĪĢĩģĨĤħĥĦĦĥħĤĨģĩĢĪġīĠĬğĭĞĮĝįĜİĜıĝİĞįğĮĠĭġĬĢīģĪĤĩĥĨĦħħĦĨĥĩĤĪĥīĦĬħĭĨĮĩįĪİīıīĲīĳīĴīĵīĶĬķĭĸĭĹĭĺĭĻĬļĬĽīľĪĿĪŀīŁĬłĭŃĮńįŅİņıŇĲňĳŉĴŊĵŋĶŌķōĸŎĹŏĹŐĺőĹŐĹŏĸŎķōĶŌĵŋĴŊĳŉĲňıŇİņįŅĮńĭŃĬłĬŁĬŀĬĿĬľĭĽĮļĮĻĮĺĭĹĭĸĬķĬĶīĵĪĴĩĳĨĲħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĨĝħĜĦěĥĚĤęģĘĢėġĖĠĕğĔĞēĝĒĜđěđĚđęđĘĐėďĖĎĕčĔČēċĒĊđĊĐĊď","ĤŬĥūĦŪħũĨŨĩŧĪŦīťĬŤĭţĮŢįšİšıŢİšįŠĮşĮŞĮŝĭŜĬśīŚĪŚĩřĨřħřĦŘĥŗĤŖģŕĢŔĢœġŒĠőğŐĞŏĝŎĜōěŌĚŋęŊĘŉėňĖŇĕņĖŅėņĘŇęŇĚŇěņĜŅĝńĞŃğłĠŁġłĠŁğŀĞĿĝľĜĽěļĚĻęĺĘĹęĸĚķěĶĜĵĝĴĞĳğĲĠıġİĢįģĮĤĭĥĬĦīħĪĨĩĩĨĩħĪĦĪĥīĤĬģĭĢĮġįĠİĠıġıġıġıġıġıġĲġĳġĴġĵġĶġķĠĸġĹĢĹġĹġĹġĹġĹġĹġĹġĹġĹġĹġĸĠĸğĹĞĹĝĹĜĹěĹĚĹęĹęĹęĹęĹęĹęĸĘĸėĹĖĹĕĹĔĹēĹĒĹđĹĐĹď","ĤŬģūĢŪġũĠŨġŧĢŦġťĠŤğţĞŢĝšĜŠěşĚŞęŝĘŜėśĖŚĕřĔŘēŘĒŗĒŖđŕĐŔďœĎŒčőČŐČŏčŎĎōďŌĐŋđŊĒŉēňĔŇĕņĖŅėńĘńęŅĚņěŇĜňĝňĞŇğņĠŅġńĢŃģłĤŁĥŀĦĿħŀĨŁĩłĩŁĪŀīĿĬŀĭŀĮĿĮľįĽİļıĻĲĺĳĹĴĸĳķĲĶıĵİĴįĳĮĲĭıĬİīįĪĮĩĭĨĬĨīĩĪĪĩīĨĬħĭĦĮĥįĤİģıĢĲġĳĠĴğĵĞĶĝķĜĸěĹĚĸęķĘĶėĵĖĴĕĳĔĲēıĒİđįĐĮď","ĤŬģūĢŪġũĠũğũĞŨĝŧĜŦěťĚŦęŧĘŨėũĖŨĕŧĔŦēťĒŤđţđŢđšđšđšĐŠĐşđŞđŝđŜđśđŚđřđřđřđřđřđřĐŘĐŗđŖđŕđŔĒœēŒĔőĕŐĖŏėŎĘōęŌĚŋěŊĜŉĝňĞŇğņĠŅġńĢŃģłĤŁĥŀĦĿħŀĨŁĩłĨŁħŀĨĿĩľĪĽīļĬĻĭĺĮĹįĸİķıĸĲĹĳĺĴĻĵļĶĽķľĸĿĹŀĺŁĹŁĸłķŃĶńĵŅĴņĳŇĲňĲŉĳŊĴŋĵŌĶōķŎĸŏĹŐĺőĹŐĹŏĸŎķōĶŌĵŋĴŊĳŉĲňıŇİņįŅĮńĭŃĮłįŁİŀįĿĮľĭĽĬļīĻĬĺĭĹĮĸĭķĬĶīĵĪĴĩĳĨĲħıĦİĥįĤĮģĭĢĬġīĠĪğĩĞĨĝħĜĦěĥĚĤęģĘĢėġĘĠęğĚĞěĝĜĜĝěĞĚğęĠĘġėĢĖġĕĠĔğēĞĒĝđĜĐěď","ĤŬģūĢŪġũĢŨģŧĤŦĥťĦŤħţĨŢĩšĪŠīşĬŞĭŝĮŜįśİŚıŚĲśĳŜĴŝĵŞĶşķŠĸšĹŢĸšķŠĶşĵŞĴŝĳŜĲśıŚİřįŘĮŗĭŖĬŕīŔĪœĩŒĨőħŐĦŏĥŎĤōģŌĢŋġŊĠŉğŉĞňĝŇĜņěŅĚńęŃęłęŁĘŀęĿĚľęĽęļęĻęĺęĹęĹęĹęĹęĹęĹĘĸĘķęĶęĵęĴęĳęĲęıęİęįĘĮėĭĖĬĕīĖĪėĩĘĨęħĚĦęħĚĨěĨĜħĝĦĞĥğĤĠģġĢĢġģĠĤğĥĞĦğħĠĨġĩĢĪģīĤĬĥĭĦĮħįĨİĨıĨĲĨĳĨĴħĵĦĶħķĨĸĨĹħĺĦĹĥĸĤķģĶĢĵġĴĠĳğĲĞıĝİĝįĞĮğĭĠĬġĬĢĭģĮĤįĥİĦıħĲĨĳĩĴĪĵīĶĬķĭĸĮĹįĹİĹıĹĲĹĳĹĴĹĵĹĶĸķĹĸĺĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĹĸĸĸķĹĶĹĵĹĴĹĳĹĲĹıĹİĹįĸĮķĭĶĬĵīĴĪĳĩĲĨıħİĦįĥįĤİģıĢĲġĳĠĲğıĞĲĝĳĜĴěĵĚĶęķĘĸĘĹėĸĖķĕĶĔĵēĴĒĳđĲĐıď","ĤŬģūĢŪġũĠŨġŧĢŦģťĤŤĥţĦŢħšĨŠĨşĨŞħŝĦŜĥśĦŚħřĨŘĩŗĪŖīŕĬŔĭœĮŒįőİŐıŏĲŎıōİŌįŋĮŊĭŉĬňīŇĪņĩŇĨňħŉĦŉĥŊĤŊģŉĢňġňĢŇġņĠŅğńĞŃĝŃĜńěŅĚņęŇĘňėŉĖŊĕŉĔňēňĒňđňĒŇēņĔŅĕńĖŃėłĘŁęŀĚĿěľĜĽĝļĞĻğĺĠĹġĸĢĹģĹĤĸģķĢĶġĵĠĴğĳĞĲğıĠİġįĢĮġĭĠĬğīĞĪĝĩĜĨěħĚĦęĥĘĤėģĖĢĕġĔĠĔğĕĞĖĝėĜĘěęĚĚęěĘĜėĝĖĞĕğĔĠēġĒĢđģĐĤďĥĎĦďħĐĨđĩĒĪēīĔĬĕĭĖĮėįĘİęıĚİęįĘĮėĭĖĬĕīĔĪēĩĒĨđĩĐĪď"],"boia":[[53,308],[53,308],[158,328],[198,328],[153,273],[148,298],[168,293],[248,373],[253,313],[273,213],[93,353],[273,298],[173,293],[53,288],[253,243],[173,228],[213,293],[283,408],[218,273],[40,320],[263,308],[53,288],[250,280],[163,283],[40,325],[315,340],[158,133],[188,258],[88,253],[83,178],[288,228],[78,223],[178,268],[103,153],[278,258],[78,223],[278,218],[98,313],[98,278],[198,353],[188,368],[40,320],[238,368],[238,368],[228,368],[115,365],[228,368],[248,373],[108,193],[268,143],[213,373],[203,368],[40,320],[40,320],[40,320],[40,320],null,null,[40,320],null,[78,338],[233,293],[248,373],[253,348],[118,373],[108,368],[133,293],[173,293],[188,293],[123,298],[168,293],[253,283],[208,213],[133,293],[68,278],[223,213],[68,293],[253,233],[53,233],[53,273],[290,340],[58,318],[310,305],[310,300],[53,213],[315,315],[45,335],[315,340],[70,390],[275,125],[83,163],[58,268],[233,293],[123,293],[88,278],[53,298],[73,173],[103,283],[68,248],[113,333],[158,258],[198,258],[73,298],[53,293],[165,370],[53,378],null,null,[135,230],[143,253],null,null,[143,303],[173,243],null,null,null,null,[103,213],null,[63,238],null,[248,308],[78,328],null,[148,328],[53,343],[98,268],[68,193],[63,158],[263,263],[68,153],[288,293],[73,188],[78,343],[78,223],[143,258],[68,233],[118,193],null,[228,288],[93,288],[88,268],[108,288],[228,288],[158,288],[118,288],[168,308],[138,308],[138,243],[108,193],[168,333],[88,188],[133,313],[53,388],[118,223],[53,258],[228,353],[63,263],[243,303],null,[40,240],[220,320],[238,413],[153,413],[78,458],null,null,null,null,[40,360],[123,323],[120,320],[98,328],[68,323],[223,193],[290,320],[213,338],[108,273],[40,400],[130,400],[205,195],[40,400],[230,195],[165,400],[188,298],[163,408],[130,195],[163,338],[183,143],[213,353],[135,400],[245,265],[213,248],[193,188],[158,253],[195,400],[300,195],null,[115,275]]};
+const {T,COLS,ROWS,W,H,TAU,C,PER,WORLDS,hpos,spState}=CD;
+const LEVELS=CD.build(EXTRA.att),NW=WORLDS.length,NL=LEVELS.length;
+LEVELS.forEach((l,k)=>{l.ghost=EXTRA.ghost[k]||'';l.boia=EXTRA.boia[k]||null});
+const DIRS={'<':[-1,0],'>':[1,0],'^':[0,-1],'v':[0,1]};
+const GSTEP=.06; // passo do caminho-fantasma gravado pelo robô
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+
+// ---------- regras de anúncio (no jogo de verdade vêm do Remote Config) ----------
+const AD={every:3,minGap:150,graceLevels:5,graceTime:600,hardDeaths:30,freePerDay:3};
+// escada de ajuda: liberada pelo número de mortes na fase
+const HELPS=[
+ {id:'ghost',d:8,name:'Caminho da Capi',desc:'Uma Capi-fantasma faz o caminho certo na sua frente por 3 tentativas. Você volta ao começo da fase, e o jacaré cochila.'},
+ {id:'boia',d:15,name:'Boia',desc:'Um ponto de água extra no meio da fase.'},
+ {id:'slow',d:25,name:'Lentidão',desc:'Os espinhos andam a 75% da velocidade por 3 tentativas.'},
+ {id:'skip',d:40,name:'Pular fase',desc:'Segue para a próxima. Esta fica marcada como pulada, para voltar depois.'}];
+
+// ---------- salvar ----------
+let cfg={ctrl:'joy',sens:1.2,js:1,vib:1,marks:1,test:1,noads:0};
+const prog0=()=>({best:{},help:{},skip:{},deaths:0,last:0,oranges:0,adN:0,lastAd:0,play:0,free:{day:'',used:0}});
+let prog=prog0();
+try{const s=JSON.parse(localStorage.getItem('capiDesvia3')||'{}');if(s.cfg)Object.assign(cfg,s.cfg);if(s.prog)Object.assign(prog,s.prog)}catch(e){}
+const persist=()=>{try{localStorage.setItem('capiDesvia3',JSON.stringify({cfg,prog}))}catch(e){}};
+const done=k=>prog.best[k]!=null||!!prog.help[k];
+const open=k=>cfg.test||k===0||done(k-1)||!!prog.skip[k-1];
+const doneN=w=>LEVELS.filter((l,k)=>(w==null||l.w===w)&&done(k)).length;
+const goldN=w=>LEVELS.filter((l,k)=>(w==null||l.w===w)&&prog.best[k]===0).length;
+const today=()=>new Date().toISOString().slice(0,10);
+const freeLeft=()=>{if(prog.free.day!==today())prog.free={day:today(),used:0};return Math.max(0,AD.freePerDay-prog.free.used)};
+
+// ---------- estado do jogo ----------
+let mode='menu',n=0,lv=null,t=0,coins=[],cps=[],cpMap={},cp=-1,spawn=null,dead=0,shake=0,parts=[],marks={},runW=[],lvDeaths=0,lvStart=0,pause=0,after=null,mt=0;
+let helped=false,ghostOn=0,slowOn=0,boiaOn=false;
+const P={x:0,y:0,bob:0,fx:1};
+let pend={x:0,y:0},ptr=null,keys=new Set();
+let S=1,OX=0,OY=0,dpr=1,SR={left:0,top:0,width:0,height:0};
+const JR=()=>[40,50,62][cfg.js]||50;
+
+const tile=(x,y)=>{const c=Math.floor(x/T),r=Math.floor(y/T);return(r>=0&&r<ROWS&&c>=0&&c<COLS)?lv.map[r][c]:'#'};
+const onBoia=(x,y,h)=>boiaOn&&lv.boia&&Math.abs(x-lv.boia[0])<h+14&&Math.abs(y-lv.boia[1])<h+14;
+const free=(x,y,h=10,dry=false)=>[[x-h,y-h],[x+h,y-h],[x-h,y+h],[x+h,y+h]].every(([a,b])=>{const v=tile(a,b);return v!=='#'&&!(dry&&'SEC'.includes(v))})&&!(dry&&onBoia(x,y,h));
+function pick(ch){const ts=[];lv.map.forEach((row,r)=>[...row].forEach((v,c)=>{if(v===ch)ts.push([c,r])}));
+ if(!ts.length)return null;const ax=ts.reduce((s,a)=>s+a[0],0)/ts.length,ay=ts.reduce((s,a)=>s+a[1],0)/ts.length;
+ ts.sort((a,b)=>Math.hypot(a[0]-ax,a[1]-ay)-Math.hypot(b[0]-ax,b[1]-ay));return{x:C(ts[0][0]),y:C(ts[0][1])}}
+function clusters(){cps=[];cpMap={};const seen=new Set();
+ lv.map.forEach((row,r)=>[...row].forEach((v,c)=>{if(v!=='C'||seen.has(c+','+r))return;const q=[[c,r]],ts=[];seen.add(c+','+r);
+  while(q.length){const[a,b]=q.pop();ts.push([a,b]);for(const[da,db]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=(a+da)+','+(b+db);if(!seen.has(k)&&lv.map[b+db]&&lv.map[b+db][a+da]==='C'){seen.add(k);q.push([a+da,b+db])}}}
+  const ax=ts.reduce((s,p)=>s+p[0],0)/ts.length,ay=ts.reduce((s,p)=>s+p[1],0)/ts.length;ts.sort((p,q2)=>Math.hypot(p[0]-ax,p[1]-ay)-Math.hypot(q2[0]-ax,q2[1]-ay));
+  const id=cps.length;cps.push({x:C(ts[0][0]),y:C(ts[0][1])});ts.forEach(p=>cpMap[p[0]+','+p[1]]=id)}))}
+function resetChasers(){for(const h of lv.hz)if(h.k==='chase'){h.x=h.sx;h.y=h.sy}}
+function place(p){P.x=p.x;P.y=p.y;pend={x:0,y:0};resetChasers()}
+
+function load(i){n=i;lv=LEVELS[i];t=0;cp=-1;dead=0;parts=[];lvDeaths=0;lvStart=performance.now();pause=0;after=null;
+ helped=false;ghostOn=0;slowOn=0;boiaOn=false;
+ coins=[];lv.map.forEach((row,r)=>[...row].forEach((v,c)=>{if(v==='o')coins.push({x:C(c),y:C(r),got:false,bank:false})}));
+ clusters();spawn=pick('S');place(spawn);prog.last=i;persist();
+ toast(`${lv.boss?'Chefe · ':`${lv.w+1}-${lv.i+1} · `}${lv.name}<small>${lv.tip}</small>`,1500);hud()}
+function start(i){if(LEVELS[i].i===0||runW.w!==LEVELS[i].w){runW=[];runW.w=LEVELS[i].w}
+ show(null);$('hud').hidden=false;mode='play';load(i)}
+function fromStart(){t=0;cp=-1;for(const k of coins){k.got=false;k.bank=false}place(spawn)}
+function respawn(){if(ghostOn>0)fromStart();else{place(cp===-2?{x:lv.boia[0],y:lv.boia[1]}:cp>=0?cps[cp]:spawn);for(const k of coins)if(k.got&&!k.bank)k.got=false}hud()}
+function die(){(marks[n]||(marks[n]=[])).push([P.x,P.y]);lvDeaths++;prog.deaths++;dead=.22;shake=.18;
+ if(ghostOn>0&&--ghostOn===0)toast('A Capi-fantasma foi embora',900);
+ if(slowOn>0&&--slowOn===0)toast('Espinhos de volta ao normal',900);
+ for(let i=0;i<16;i++){const a=Math.random()*TAU,v=60+Math.random()*140;parts.push({x:P.x,y:P.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.5,c:i%3?'#b07240':'#e8365d'})}
+ if(cfg.vib)try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+ const h=HELPS.find(h=>h.d===lvDeaths&&helpOk(h));if(h){toast(`Ajuda liberada<small>${h.name}</small>`,1300);const b=$('bHelp');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}
+ hud()}
+function clear(){const s=(performance.now()-lvStart)/1000;runW[lv.i]={d:lvDeaths,s,o:coins.length,h:helped};
+ if(!helped){const b=prog.best[n];if(b==null||lvDeaths<b)prog.best[n]=lvDeaths;delete prog.help[n]}else if(prog.best[n]==null)prog.help[n]=true;
+ delete prog.skip[n];prog.oranges+=coins.length;prog.adN++;persist();
+ for(let i=0;i<12;i++){const a=Math.random()*TAU,v=40+Math.random()*90;parts.push({x:P.x,y:P.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c:i%2?'#ff9a1f':'#fdf6e3'})}
+ toast(helped?'Passou!<small>com ajuda</small>':lvDeaths?`Passou!<small>${lvDeaths} ${lvDeaths===1?'morte':'mortes'}</small>`:'Sem morrer!<small>laranja dourada</small>',900);pause=.9;
+ const d=lvDeaths;after=lv.i<PER-1?()=>interstitial(d,()=>start(n+1)):()=>worldClear(lv.w);hud()}
+
+function moveAxis(ax,d){if(!d)return 0;const nx=ax==='x'?P.x+d:P.x,ny=ax==='y'?P.y+d:P.y;
+ if(free(nx,ny)){P.x=nx;P.y=ny;return d}
+ const s=Math.sign(d)*.5;let m=0;while(Math.abs(m+s)<=Math.abs(d)){const tx=ax==='x'?P.x+s:P.x,ty=ax==='y'?P.y+s:P.y;if(!free(tx,ty))break;P.x=tx;P.y=ty;m+=s}return m}
+function keyVec(){let x=0,y=0;if(keys.has('ArrowLeft')||keys.has('a'))x--;if(keys.has('ArrowRight')||keys.has('d'))x++;if(keys.has('ArrowUp')||keys.has('w'))y--;if(keys.has('ArrowDown')||keys.has('s'))y++;const m=Math.hypot(x,y);return m?[x/m,y/m]:[0,0]}
+function joyVec(){if(!ptr||cfg.ctrl!=='joy')return[0,0];const R=JR();let x=(ptr.x-ptr.bx)/R,y=(ptr.y-ptr.by)/R;const m=Math.hypot(x,y);if(m<.12)return[0,0];if(m>1){x/=m;y/=m}return[x,y]}
+
+function update(dt){
+ mt+=dt;shake=Math.max(0,shake-dt);
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.l-=dt}parts=parts.filter(p=>p.l>0);
+ if(mode!=='play')return;
+ prog.play+=dt;const k=slowOn>0?.75:1;t+=dt*k;
+ if(pause>0){pause-=dt;if(pause<=0&&after){const f=after;after=null;f()}return}
+ if(dead>0){dead-=dt;if(dead<=0)respawn();return}
+ const ox=P.x;let mv=0;
+ if(cfg.ctrl==='drag'){const m=Math.hypot(pend.x,pend.y),mx=240*dt,kk=m>mx?mx/m:1,dx=pend.x*kk,dy=pend.y*kk;
+  const ax=moveAxis('x',dx),ay=moveAxis('y',dy);pend.x-=dx;pend.y-=dy;if(ax!==dx)pend.x=0;if(ay!==dy)pend.y=0;mv=m>.5}
+ const kv=keyVec(),jv=joyVec(),vx=kv[0]+jv[0],vy=kv[1]+jv[1];
+ if(vx||vy){moveAxis('x',vx*130*dt);moveAxis('y',vy*130*dt);mv=1}
+ const cur=DIRS[tile(P.x,P.y)];if(cur){const ps=(lv.push||70)*dt;moveAxis('x',cur[0]*ps);moveAxis('y',cur[1]*ps)}
+ if(P.x!==ox)P.fx=P.x>ox?1:-1;
+ P.bob=mv?P.bob+dt*18:0;
+ for(const h of lv.hz)if(h.k==='chase'&&ghostOn<=0){const dx=P.x-h.x,dy=P.y-h.y,m=Math.hypot(dx,dy);if(m>1){const st=h.speed*dt*k;
+  const nx=h.x+dx/m*st,ny=h.y+dy/m*st;if(free(nx,h.y,9,true))h.x=nx;if(free(h.x,ny,9,true))h.y=ny}}
+ for(const c of coins)if(!c.got&&Math.hypot(c.x-P.x,c.y-P.y)<17){c.got=true;hud()}
+ const z=tile(P.x,P.y);
+ if(z==='C'&&ghostOn<=0){const id=cpMap[Math.floor(P.x/T)+','+Math.floor(P.y/T)];if(id!==cp){cp=id;toast('Água!<small>ponto salvo</small>',900)}for(const c of coins)if(c.got)c.bank=true}
+ if(boiaOn&&ghostOn<=0&&Math.hypot(P.x-lv.boia[0],P.y-lv.boia[1])<18){if(cp!==-2){cp=-2;toast('Boia!<small>ponto salvo</small>',900)}for(const c of coins)if(c.got)c.bank=true}
+ if(z==='E'&&coins.every(c=>c.got)){clear();return}
+ for(const h of lv.hz){if(h.k==='chase'&&ghostOn>0)continue;const[hx,hy]=hpos(h,t),qx=Math.max(P.x-8,Math.min(hx,P.x+8)),qy=Math.max(P.y-8,Math.min(hy,P.y+8));
+  if((hx-qx)**2+(hy-qy)**2<h.rad*h.rad){die();return}}
+ for(const s of lv.sp){if(spState(s,t)!==2)continue;const x0=s.c*T+6,x1=x0+T-12,y0=s.r*T+6,y1=y0+T-12;
+  if(P.x+8>x0&&P.x-8<x1&&P.y+8>y0&&P.y-8<y1){die();return}}
+}
+
+// ---------- desenho ----------
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,TAU)}
+function drawCapi(x,y,b,f,sc=1){ctx.save();ctx.translate(x,y);const sq=Math.sin(b)*.06;ctx.scale((1+sq)*f*sc,(1-sq)*sc);
+ ctx.fillStyle='#7a4826';ctx.strokeStyle='#3b2414';ctx.lineWidth=2;circ(-7,-11,3.6);ctx.fill();ctx.stroke();circ(7,-11,3.6);ctx.fill();ctx.stroke();
+ rr(-11,-11,22,22,7);ctx.fillStyle='#b07240';ctx.fill();ctx.lineWidth=2.5;ctx.stroke();
+ rr(-5,1,14,8.5,4);ctx.fillStyle='#8a5530';ctx.fill();
+ ctx.fillStyle='#3b2414';circ(-1,4.5,1.3);ctx.fill();circ(5,4.5,1.3);ctx.fill();
+ ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(-2,-4);ctx.moveTo(3,-4);ctx.lineTo(7,-4);ctx.stroke();
+ ctx.restore()}
+function star(k,ro,ri){ctx.beginPath();for(let i=0;i<k*2;i++){const r=i%2?ri:ro,q=i*Math.PI/k;ctx.lineTo(Math.cos(q)*r,Math.sin(q)*r)}ctx.closePath()}
+function drawSpike(x,y,a,sc=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(sc,sc);star(8,11.5,7.5);
+ ctx.fillStyle='#e8365d';ctx.fill();ctx.strokeStyle='#2a0d1a';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.55)';circ(-2.5,-2.5,2.2);ctx.fill();ctx.restore()}
+function drawGatorAt(x,y,tx,ty,spin){ctx.save();ctx.translate(x,y);ctx.save();ctx.rotate(spin);star(9,15,11);ctx.fillStyle='#3d8a4a';ctx.fill();ctx.strokeStyle='#10301a';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();ctx.restore();
+ const a=Math.atan2(ty-y,tx-x);for(const s of[-1,1]){const ex=Math.cos(a+s*.55)*6,ey=Math.sin(a+s*.55)*6;ctx.fillStyle='#fdf6e3';circ(ex,ey,3.6);ctx.fill();ctx.fillStyle='#10301a';circ(ex+Math.cos(a)*1.4,ey+Math.sin(a)*1.4,1.8);ctx.fill()}
+ ctx.restore()}
+function drawSleepy(x,y){ctx.save();ctx.translate(x,y);ctx.globalAlpha=.75;star(9,15,11);ctx.fillStyle='#3d8a4a';ctx.fill();ctx.strokeStyle='#10301a';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+ ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-1);ctx.lineTo(-2,-1);ctx.moveTo(2,-1);ctx.lineTo(7,-1);ctx.stroke();ctx.globalAlpha=1;
+ ctx.fillStyle='#fdf6e3';ctx.font='700 11px Fredoka,sans-serif';ctx.textAlign='left';const z=(t*.8)%1;ctx.globalAlpha=1-z;ctx.fillText('z',10+z*6,-10-z*10);ctx.globalAlpha=1;ctx.restore()}
+function drawOrange(x,y){ctx.fillStyle='#4a8f2a';ctx.beginPath();ctx.ellipse(x+3,y-8,4,2,-.5,0,TAU);ctx.fill();
+ circ(x,y,7);ctx.fillStyle='#ff9a1f';ctx.fill();ctx.strokeStyle='#5a2a00';ctx.lineWidth=2;ctx.stroke()}
+function drawBoia(x,y,on){ctx.save();ctx.translate(x,y+Math.sin(t*3)*1.2);ctx.fillStyle=on?'rgba(143,227,217,.9)':'rgba(111,207,196,.75)';circ(0,0,19);ctx.fill();
+ ctx.lineWidth=7;for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'#fdf6e3':'#e8365d';ctx.beginPath();ctx.arc(0,0,10,i*TAU/4,(i+1)*TAU/4);ctx.stroke()}
+ ctx.lineWidth=1.5;ctx.strokeStyle='#2a0d1a';circ(0,0,13.5);ctx.stroke();circ(0,0,6.5);ctx.stroke();ctx.restore()}
+function waves(x,y,o){ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.6;ctx.beginPath();
+ ctx.moveTo(x+8+o,y+15);ctx.quadraticCurveTo(x+14+o,y+11,x+20+o,y+15);ctx.moveTo(x+20-o,y+28);ctx.quadraticCurveTo(x+26-o,y+24,x+32-o,y+28);ctx.stroke()}
+function drawSprout(s){const x=s.c*T,y=s.r*T,st=spState(s,t);
+ if(st===0){ctx.fillStyle='rgba(42,13,26,.28)';for(const[a,b]of[[12,12],[28,12],[12,28],[28,28]]){circ(x+a,y+b,2.6);ctx.fill()}return}
+ const h=st===2?11:4;ctx.fillStyle=st===2?'#e8365d':'#f08aa2';ctx.strokeStyle='#2a0d1a';ctx.lineWidth=st===2?2:1.5;ctx.lineJoin='round';
+ for(const[a,b]of[[12,12],[28,12],[12,28],[28,28],[20,20]]){ctx.beginPath();ctx.moveTo(x+a-5,y+b+4);ctx.lineTo(x+a,y+b+4-h);ctx.lineTo(x+a+5,y+b+4);ctx.closePath();ctx.fill();ctx.stroke()}}
+function drawCurrent(v,c,r){const x=c*T,y=r*T,d=DIRS[v];ctx.fillStyle=(c+r)%2?'#4fa3c7':'#4a9dc0';ctx.fillRect(x,y,T,T);
+ ctx.save();ctx.beginPath();ctx.rect(x,y,T,T);ctx.clip();ctx.translate(x+20,y+20);ctx.rotate(Math.atan2(d[1],d[0]));
+ const o=(t*(lv.push||70)*.6)%20;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
+ for(let k=-2;k<2;k++){const px=k*20+o;ctx.beginPath();ctx.moveTo(px-4,-7);ctx.lineTo(px+3,0);ctx.lineTo(px-4,7);ctx.stroke()}ctx.restore()}
+function ghostPos(){const g=lv.ghost,L=g.length/2;if(!L)return null;const f=Math.min(L-1,t/GSTEP),i=Math.floor(f),j=Math.min(L-1,i+1),a=f-i;
+ const px=k=>(g.charCodeAt(k*2)-256)*5+2.5,py=k=>(g.charCodeAt(k*2+1)-256)*5+2.5;return[px(i)+(px(j)-px(i))*a,py(i)+(py(j)-py(i))*a,px(j)-px(i)]}
+function each(f){lv.map.forEach((row,r)=>[...row].forEach((v,c)=>f(v,c,r)))}
+function drawLevel(){
+ const k=shake>0?shake/.18:0,sx=(Math.random()-.5)*6*k,sy=(Math.random()-.5)*6*k;
+ ctx.setTransform(S*dpr,0,0,S*dpr,(OX+sx)*dpr,(OY+sy)*dpr);
+ ctx.fillStyle='rgba(0,0,0,.25)';each((v,c,r)=>{if(v!=='#')ctx.fillRect(c*T-4,r*T+2,T+8,T+8)});
+ ctx.fillStyle='#14201f';each((v,c,r)=>{if(v!=='#')ctx.fillRect(c*T-4,r*T-4,T+8,T+8)});
+ each((v,c,r)=>{if(v==='#')return;if(DIRS[v])return drawCurrent(v,c,r);const wet='SEC'.includes(v);
+  ctx.fillStyle=wet?(v==='C'&&cpMap[c+','+r]===cp?'#8fe3d9':'#6fcfc4'):((c+r)%2?'#f2e6c9':'#efe1c0');ctx.fillRect(c*T,r*T,T,T);
+  if(wet)waves(c*T,r*T,Math.sin(t*2+c+r)*3)});
+ for(const s of lv.sp)drawSprout(s);
+ if(boiaOn&&lv.boia)drawBoia(lv.boia[0],lv.boia[1],cp===-2);
+ if(cfg.marks){ctx.strokeStyle='rgba(42,13,26,.3)';ctx.lineWidth=2;for(const[x,y]of marks[n]||[]){ctx.beginPath();ctx.moveTo(x-4,y-4);ctx.lineTo(x+4,y+4);ctx.moveTo(x+4,y-4);ctx.lineTo(x-4,y+4);ctx.stroke()}}
+ for(const c of coins)if(!c.got)drawOrange(c.x,c.y+Math.sin(t*4+c.x)*1.5);
+ if(ghostOn>0){const g=ghostPos();if(g){ctx.globalAlpha=.42;drawCapi(g[0],g[1],t*18,g[2]<0?-1:1);ctx.globalAlpha=1}}
+ for(const h of lv.hz){const[x,y]=hpos(h,t);h.k==='chase'?(ghostOn>0?drawSleepy(x,y):drawGatorAt(x,y,P.x,P.y,t*1.5)):drawSpike(x,y,t*3)}
+ if(dead<=0)drawCapi(P.x,P.y,P.bob,P.fx);
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*2);ctx.fillStyle=p.c;ctx.fillRect(p.x-2.5,p.y-2.5,5,5)}ctx.globalAlpha=1;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const below=SR.height-(OY+H*S);
+ if(below>70&&mode==='play'&&!ptr){ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='500 15px Fredoka,sans-serif';ctx.textAlign='center';
+  const tip=ghostOn>0?`Siga a Capi-fantasma (${ghostOn} ${ghostOn===1?'tentativa':'tentativas'})`:slowOn>0?`Lentidão: ${slowOn} ${slowOn===1?'tentativa':'tentativas'}`:cfg.ctrl==='joy'?'Encoste o dedo e incline':'Arraste o dedo aqui';
+  ctx.fillText(tip,SR.width/2,OY+H*S+below/2+5)}
+ if(ptr&&mode==='play'){ctx.lineWidth=3;
+  if(cfg.ctrl==='joy'){const R=JR();ctx.fillStyle='rgba(0,0,0,.18)';circ(ptr.bx,ptr.by,R);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.4)';ctx.stroke();const[jx,jy]=joyVec();ctx.fillStyle='rgba(255,255,255,.55)';circ(ptr.bx+jx*R,ptr.by+jy*R,R*.42);ctx.fill()}
+  else{ctx.strokeStyle='rgba(255,255,255,.3)';circ(ptr.x,ptr.y,22);ctx.stroke()}}}
+// cena do menu: a capivara boia numa ilhota cercada de espinhos
+function drawMenu(){const w=SR.width,h=SR.height,s=Math.min(w/360,h/640)*1.15;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const g=36;for(let y=0;y<h+g;y+=g)for(let x=0;x<w+g;x+=g){ctx.fillStyle=(x/g+y/g)%2?'#123f3e':'#0f3b3a';ctx.fillRect(x,y,g,g)}
+ ctx.save();ctx.globalAlpha=.25;for(let y=0;y<h;y+=72)for(let x=-40;x<w;x+=96)waves(x+((y/72)%2)*48,y,Math.sin(mt*1.5+x*.05+y)*4);ctx.restore();
+ ctx.save();ctx.translate(w/2,h*.47);ctx.scale(s,s);
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,8,78,56,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#6fcfc4';ctx.beginPath();ctx.ellipse(0,0,80,56,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#f2e6c9';ctx.beginPath();ctx.ellipse(0,0,44,30,0,0,TAU);ctx.fill();
+ drawOrange(-30,-6+Math.sin(mt*3)*1.5);drawOrange(32,8+Math.sin(mt*3+1)*1.5);
+ drawCapi(0,Math.sin(mt*2)*2,Math.sin(mt*2)*.8,Math.sin(mt*.4)>0?1:-1,2.2);
+ for(let i=0;i<5;i++){const a=mt*.9+i*TAU/5,r=118+Math.sin(mt*1.3+i)*10;drawSpike(Math.cos(a)*r,Math.sin(a)*r*.72,mt*3+i,1.3)}
+ const ga=-mt*.6;drawGatorAt(Math.cos(ga)*170,Math.sin(ga)*120,0,0,mt*1.5);
+ ctx.restore()}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0f3b3a';ctx.fillRect(0,0,cv.width,cv.height);
+ if(mode==='menu')drawMenu();else if(lv)drawLevel()}
+function fit(){const r=stage.getBoundingClientRect();SR=r;dpr=Math.min(window.devicePixelRatio||1,2.5);
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);S=Math.min((r.width-8)/W,(r.height-8)/H);OX=(r.width-W*S)/2;OY=4}
+addEventListener('resize',fit);fit();
+
+// ---------- toque e teclado ----------
+stage.addEventListener('pointerdown',e=>{if(mode!=='play'||ptr||e.target!==cv)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ const x=e.clientX-SR.left,y=e.clientY-SR.top;ptr={id:e.pointerId,x,y,bx:x,by:y}});
+stage.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;e.preventDefault();
+ const x=e.clientX-SR.left,y=e.clientY-SR.top,dx=x-ptr.x,dy=y-ptr.y;ptr.x=x;ptr.y=y;
+ if(cfg.ctrl==='drag'){if(dead<=0&&pause<=0){pend.x+=dx/S*cfg.sens;pend.y+=dy/S*cfg.sens;const m=Math.hypot(pend.x,pend.y);if(m>80){pend.x*=80/m;pend.y*=80/m}}}
+ else{const R=JR(),vx=x-ptr.bx,vy=y-ptr.by,m=Math.hypot(vx,vy);if(m>R){ptr.bx=x-vx/m*R;ptr.by=y-vy/m*R}}});
+const up=e=>{if(ptr&&e.pointerId===ptr.id)ptr=null};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+const KS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s'];
+const kn=e=>e.key.length===1?e.key.toLowerCase():e.key;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='play'){pauseGame();return}const k=kn(e);if(!KS.includes(k))return;e.preventDefault();keys.add(k)});
+addEventListener('keyup',e=>keys.delete(kn(e)));
+addEventListener('blur',()=>{keys.clear();ptr=null;if(mode==='play')pauseGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pauseGame()});
+
+// ---------- anúncios (simulados) ----------
+function adStatus(){const why=[];if(cfg.noads)return'Sem anúncios: o intervalo não aparece; as ajudas são grátis 3 vezes por dia e depois por anúncio.';
+ if(doneN()<AD.graceLevels)why.push(`carência: faltam ${AD.graceLevels-doneN()} fases vencidas`);
+ if(prog.play<AD.graceTime)why.push(`carência: faltam ${Math.ceil((AD.graceTime-prog.play)/60)} min de jogo`);
+ const gap=AD.minGap-(Date.now()-prog.lastAd)/1000;if(gap>0)why.push(`intervalo mínimo: ${Math.ceil(gap)} s`);
+ const left=Math.max(0,AD.every-prog.adN);
+ return `Intervalo a cada ${AD.every} fases vencidas, no mínimo ${AD.minGap/60} min entre um e outro. Faltam ${left} ${left===1?'fase':'fases'}.${why.length?' Ainda segurando por: '+why.join(', ')+'.':''} Assistir a um anúncio de ajuda zera a contagem.`}
+let adTimer=0;
+function showAd(kind,label,onDone,onCancel){mode='pause';ptr=null;const rew=kind==='rew',dur=rew?4:3;
+ $('adT').textContent=rew?`Recompensa: ${label}`:'Intervalo';
+ $('adP').textContent=rew?'Aqui entra um anúncio recompensado do AdMob. Assista até o fim para ganhar a ajuda. Ele também adia o próximo intervalo.':'Aqui entra um anúncio de tela cheia do AdMob. Ele só aparece depois de vencer uma fase, nunca depois de uma morte.';
+ const ok=$('adOk'),no=$('adNo');ok.disabled=true;no.hidden=!rew;let left=dur;ok.textContent=`Aguarde ${left} s`;$('adBar').style.width='0';
+ show('ad');clearInterval(adTimer);const t0=performance.now();
+ adTimer=setInterval(()=>{const e=(performance.now()-t0)/1000;$('adBar').style.width=Math.min(100,e/dur*100)+'%';const l=Math.ceil(dur-e);
+  if(l>0){ok.textContent=`Aguarde ${l} s`;return}clearInterval(adTimer);ok.disabled=false;ok.textContent=rew?'Pegar a recompensa':'Fechar'},100);
+ ok.onclick=()=>{clearInterval(adTimer);if(rew){prog.adN=0;prog.lastAd=Date.now();persist()}onDone()};
+ no.onclick=()=>{clearInterval(adTimer);(onCancel||onDone)()}}
+function interstitial(deaths,next){const ok=!cfg.noads&&prog.adN>=AD.every&&(Date.now()-prog.lastAd)/1000>=AD.minGap&&doneN()>=AD.graceLevels&&prog.play>=AD.graceTime&&deaths<AD.hardDeaths;
+ if(!ok){next();return}prog.adN=0;prog.lastAd=Date.now();persist();showAd('int','',next)}
+// recompensado: com "sem anúncios", 3 grátis por dia
+function rewarded(label,give,back){if(cfg.noads&&freeLeft()>0){prog.free.used++;persist();give();return}showAd('rew',label,give,back)}
+
+// ---------- ajuda ----------
+function helpOk(h){if(h.id==='ghost')return!!lv.ghost;if(h.id==='boia')return!!lv.boia;return true}
+function helpState(h){if(!helpOk(h))return'none';if(h.id==='skip'&&lv.boss)return'boss';
+ if((h.id==='ghost'&&ghostOn>0)||(h.id==='boia'&&boiaOn)||(h.id==='slow'&&slowOn>0))return'on';return lvDeaths>=h.d?'ok':'locked'}
+function openHelp(){mode='pause';ptr=null;keys.clear();
+ $('hInfo').textContent=`${lvDeaths} ${lvDeaths===1?'morte':'mortes'} nesta fase. Vencer com ajuda não dá a laranja dourada, mas a fase conta como vencida.`;
+ const fr=cfg.noads?freeLeft():0;
+ $('hList').innerHTML=HELPS.map(h=>{const st=helpState(h);
+  const lab={ok:fr?`Usar (grátis, ${fr} hoje)`:'Assistir anúncio',on:'Ativa',locked:`Depois de ${h.d} mortes`,boss:'O chefe não pode ser pulado',none:'Indisponível nesta fase'}[st];
+  return `<div class="hrow"><div><b>${h.name}</b><small>${h.desc}</small></div><button class="btn" data-h="${h.id}" ${st==='ok'?'':'disabled'}>${lab}</button></div>`}).join('');
+ show('help')}
+function resume(){show(null);$('hud').hidden=false;mode='play';hud()}
+function applyHelp(id){helped=true;
+ if(id==='ghost'){ghostOn=3;fromStart();toast('Siga a Capi-fantasma<small>de volta ao começo</small>',1500)}
+ if(id==='boia'){boiaOn=true;toast('Boia no meio da fase<small>encoste nela para salvar</small>',1500)}
+ if(id==='slow'){slowOn=3;toast('Lentidão<small>por 3 tentativas</small>',1300)}
+ if(id==='skip'){prog.skip[n]=true;persist();resume();start(n+1);return}
+ resume()}
+$('hList').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b||b.disabled)return;const h=HELPS.find(x=>x.id===b.dataset.h);
+ rewarded(h.name,()=>applyHelp(h.id),openHelp)});
+$('bHelp').addEventListener('click',openHelp);$('bPHelp').addEventListener('click',openHelp);$('bHBack').addEventListener('click',resume);
+
+// ---------- telas ----------
+let tt;function toast(h,ms){const el=$('toast');el.innerHTML=h;el.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>el.style.opacity=0,ms)}
+function hud(){if(!lv)return;$('hLvl').textContent=lv.boss?'Chefe':`${lv.w+1}-${lv.i+1}`;const k=coins.length;$('hCoin').hidden=!k;$('hCoin').textContent=`${coins.filter(c=>c.got).length}/${k}`;
+ $('hDead').textContent=`Mortes ${lvDeaths}`;$('bHelp').hidden=!(lvDeaths>=HELPS[0].d&&HELPS.some(h=>helpState(h)==='ok'||helpState(h)==='on'))}
+const fmt=s=>s<60?`${s.toFixed(1)} s`:`${Math.floor(s/60)} min ${Math.round(s%60)} s`;
+const SCR=['home','worlds','levels','settings','pause','wclear','help','ad'];
+function show(id){SCR.forEach(s=>$(s).hidden=s!==id);if(id&&!['pause','help','ad'].includes(id)){$('hud').hidden=true;$('toast').style.opacity=0}
+ if(['home','worlds','levels','settings'].includes(id)){mode='menu';ptr=null;after=null;pause=0}
+ if(id==='home')home();if(id==='worlds')worlds();if(id==='levels')levels();if(id==='settings')settings()}
+function nextN(){for(let i=0;i<NL;i++)if(!done(i)&&!prog.skip[i]&&open(i))return i;for(let i=0;i<NL;i++)if(prog.skip[i])return i;return Math.min(prog.last,NL-1)}
+function home(){const k=nextN(),l=LEVELS[k];$('playSub').textContent=`Mundo ${l.w+1} · ${l.boss?'Chefe':'Fase '+(l.i+1)} · ${l.name}`;
+ $('stats').textContent=`${doneN()}/${NL} fases · ${goldN()} sem morrer · ${prog.oranges.toLocaleString('pt-BR')} laranjas · ${prog.deaths.toLocaleString('pt-BR')} mortes`}
+let curW=0;
+function worlds(){$('wTot').textContent=`${doneN()}/${NL}`;
+ $('wList').innerHTML=WORLDS.map((w,i)=>{const on=open(i*PER),d=doneN(i),g=goldN(i);
+  return `<button class="wc${i===5||i===6?' new':''}" style="--c:${w.col}" data-w="${i}" ${on?'':'disabled'} aria-label="Mundo ${i+1}, ${w.name}, ${d} de ${PER} fases${on?'':', bloqueado'}">
+   <span class="wn">${i+1}</span><span class="wt"><b>${w.name}</b><small>${on?w.desc:'vença o chefe do mundo anterior'}</small></span>
+   <span class="wp">${d}/${PER}${g?` · ${g}●`:''}<span class="bar"><i style="width:${d/PER*100}%"></i></span></span></button>`}).join('')}
+function levels(){const w=WORLDS[curW];$('lTitle').textContent=`${curW+1}. ${w.name}`;$('lDesc').textContent=`${w.desc}. A fase ${PER} é o chefe.`;
+ $('lvGrid').innerHTML=Array.from({length:PER},(_,i)=>{const k=curW*PER+i,l=LEVELS[k],on=open(k),b=prog.best[k],hp=prog.help[k],sk=prog.skip[k];
+  const cls=[b!=null?'done':hp?'helped':sk?'skipped':'',b===0?'gold':''].join(' ');
+  const sub=!on?'—':b!=null?`${b} ×`:hp?'ajuda':sk?'pulada':l.boss?'chefe':l.name;
+  return `<button data-n="${k}" class="${cls}" ${on?'':'disabled'} aria-label="Fase ${i+1}, ${l.name}${b!=null?`, melhor: ${b} mortes`:''}${hp?', vencida com ajuda':''}${sk?', pulada':''}${on?'':', bloqueada'}">${l.boss?'★':i+1}<small>${sub}</small></button>`}).join('')}
+function seg(id,key){for(const b of document.querySelectorAll(`#${id} button`))b.setAttribute('aria-pressed',String(String(cfg[key])===b.dataset.v))}
+function settings(){seg('sCtrl','ctrl');seg('sJs','js');seg('sSens','sens');seg('sVib','vib');seg('sMarks','marks');seg('sTest','test');seg('sNoads','noads');
+ $('boxSens').hidden=cfg.ctrl!=='drag';$('boxJs').hidden=cfg.ctrl!=='joy';$('adInfo').textContent=adStatus()}
+[['sCtrl','ctrl',0],['sJs','js',1],['sSens','sens',1],['sVib','vib',1],['sMarks','marks',1],['sTest','test',1],['sNoads','noads',1]].forEach(([id,key,num])=>
+ $(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=num?+b.dataset.v:b.dataset.v;persist();settings()}));
+function pauseGame(){if(mode!=='play')return;mode='pause';ptr=null;keys.clear();$('pInfo').textContent=`${lv.boss?'Chefe':`${lv.w+1}-${lv.i+1}`} · ${lv.name} · ${lvDeaths} ${lvDeaths===1?'morte':'mortes'} nesta fase`;show('pause')}
+function worldClear(w){mode='menu';$('hud').hidden=true;const rows=runW.map((r,i)=>r?`<tr><td>${i+1}. ${LEVELS[w*PER+i].name}${r.h?' (ajuda)':''}</td><td class="n">${r.d}</td><td class="n">${fmt(r.s)}</td></tr>`:'').join('');
+ const dn=runW.filter(Boolean),d=dn.reduce((a,r)=>a+r.d,0),s=dn.reduce((a,r)=>a+r.s,0),o=dn.reduce((a,r)=>a+r.o,0);
+ $('cBody').innerHTML=rows+`<tr><td><b>Total</b></td><td class="n"><b>${d}</b></td><td class="n"><b>${fmt(s)}</b></td></tr>`;
+ const last=w===NW-1;$('cTitle').textContent=last?'O brejo foi vencido!':`${WORLDS[w].name}: vencido!`;
+ $('cSub').textContent=(last?'Duzentas fases. A capivara nem suou. ':`${goldN(w)} de ${PER} fases sem morrer. Agora: ${WORLDS[w+1].name}, ${WORLDS[w+1].desc.toLowerCase()}. `)+`Laranjas neste mundo: ${o}.`;
+ const db=$('bDouble');db.hidden=!o;db.disabled=false;db.textContent=`Dobrar laranjas (+${o}) com anúncio`;
+ db.onclick=()=>rewarded('Dobrar laranjas',()=>{prog.oranges+=o;persist();show('wclear');db.disabled=true;db.textContent=`Laranjas dobradas: +${o}`},()=>show('wclear'));
+ $('bNextW').hidden=last;curW=Math.min(w+1,NW-1);show('wclear')}
+
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+$('bPlay').addEventListener('click',()=>start(nextN()));
+$('bWorlds').addEventListener('click',()=>show('worlds'));
+$('bSet').addEventListener('click',()=>show('settings'));
+$('wList').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){curW=+b.dataset.w;show('levels')}});
+$('lvGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)start(+b.dataset.n)});
+$('bPause').addEventListener('click',pauseGame);
+$('bResume').addEventListener('click',resume);
+$('bRestart').addEventListener('click',()=>{resume();load(n)});
+$('bPLevels').addEventListener('click',()=>{curW=lv.w;show('levels')});
+$('bPHome').addEventListener('click',()=>show('home'));
+$('bNextW').addEventListener('click',()=>interstitial(0,()=>start(curW*PER)));
+$('bCWorlds').addEventListener('click',()=>show('worlds'));
+$('bAdDemo').addEventListener('click',()=>showAd('int','',()=>show('settings')));
+$('bReset').addEventListener('click',()=>{if(confirm('Apagar todas as fases vencidas, laranjas e mortes?')){prog=prog0();marks={};persist();show('home')}});
+setInterval(()=>{if(mode==='play')persist()},5000);
+
+show('home');
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__capi={start,load,LEVELS,get P(){return P},get coins(){return coins},get lv(){return lv},die,update,get prog(){return prog},get mode(){return mode},show,get t(){return t},AD,cfg};
+}
+
+</script>
+</body>
+</html>

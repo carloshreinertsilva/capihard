@@ -1,0 +1,50 @@
+{
+ "cel": 96,
+ "centro": [
+  0.5023,
+  0.5903
+ ],
+ "corpo": 0.7454,
+ "anims": {
+  "comemora_baixo": {
+   "n": 24,
+   "fps": 15
+  },
+  "corre_baixo": {
+   "n": 12,
+   "fps": 30
+  },
+  "corre_cima": {
+   "n": 12,
+   "fps": 30
+  },
+  "corre_lado": {
+   "n": 12,
+   "fps": 30
+  },
+  "parado_baixo": {
+   "n": 15,
+   "fps": 7.5
+  },
+  "parado_cima": {
+   "n": 15,
+   "fps": 7.5
+  },
+  "parado_lado": {
+   "n": 15,
+   "fps": 7.5
+  },
+  "triste_baixo": {
+   "n": 15,
+   "fps": 5
+  },
+  "triste_cima": {
+   "n": 15,
+   "fps": 5
+  },
+  "triste_lado": {
+   "n": 15,
+   "fps": 5
+  }
+ }
+}

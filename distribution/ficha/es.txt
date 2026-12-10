@@ -1,0 +1,21 @@
+Nome: CapiHard
+Subtítulo: Esquiva o muere con la Capi
+Descrição curta: Esquiva espinas, toma naranjas y llega al agua. Vas a morir mucho.
+
+Descrição completa:
+
+La Capi es tranquila. El pantano, no. En CapiHard guías a una capibara por niveles cortos, llenos de espinas que van y vienen, giran, salen del suelo y hasta un yacaré que te persigue. Cada nivel es un rompecabezas de ritmo: mira el patrón, encuentra el hueco y ve.
+
+Vas a morir mucho, y está bien: la Capi vuelve al instante en el último punto de agua.
+
+• 200 niveles en 10 mundos, cada uno con un jefe.
+• Cada nivel fue superado por un robot antes de llegar a ti.
+• Joystick flotante: toca en cualquier lugar e inclina. ¿Prefieres arrastrar? También está.
+• El agua guarda tu punto: si mueres, la Capi vuelve al instante.
+• Supera un nivel sin morir y gana la naranja dorada.
+• ¿Atascado? La ayuda llega de a poco: el camino de la Capi fantasma, un flotador, cámara lenta y, al final, saltar el nivel.
+• Junta naranjas y cambia el aspecto de la Capi.
+• Sin anuncios mientras juegas: las pausas solo aparecen entre niveles superados.
+• "Sin anuncios" y "Capi Pro": compras únicas que recuperas con "Restaurar compras".
+• En portugués, inglés y español.
+• Sin registro: tu progreso se queda en tu dispositivo.

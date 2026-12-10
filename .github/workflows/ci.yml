@@ -1,0 +1,90 @@
+# Verifica o jogo a cada envio e a cada pull request:
+# 1. formatação, análise e testes de unidade (Flutter), inclusive o teste
+#    que vence as 200 fases seguindo a Capi-fantasma e o que amarra a ficha
+#    das lojas aos testes;
+# 2. versão web de teste (com a ponte de testes);
+# 3. testes Playwright nos 5 tamanhos de tela (iPhone pequeno e grande,
+#    Android pequeno, tablet e iPad).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  flutter:
+    name: Flutter (análise e testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Formatação
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Análise
+        run: flutter analyze
+      - name: Testes de unidade
+        run: flutter test
+      - name: Versão web de teste
+        run: flutter build web --profile --wasm --no-web-resources-cdn --dart-define=TEST_BRIDGE=true -o build/web_test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web_test
+          path: build/web_test
+          retention-days: 3
+
+  e2e:
+    name: Playwright (${{ matrix.tela }})
+    needs: flutter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        tela: [iphone-se, iphone-pro-max, android-pequeno, tablet, ipad]
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web_test
+          path: build/web_test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - name: Navegador (Chromium)
+        run: |
+          timeout 240 npx playwright install --with-deps chromium && exit 0
+          echo "::warning::Espelho do Ubuntu fora do ar: instalando só o navegador"
+          npx playwright install chromium
+      - name: Testes de ponta a ponta
+        run: npx playwright test --project=${{ matrix.tela }} --workers=1
+      - name: Relatório
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright-${{ matrix.tela }}
+          path: e2e/playwright-report
+          retention-days: 14
