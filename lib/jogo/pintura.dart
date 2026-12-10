@@ -51,24 +51,59 @@ void desenharCapi(
   Visual visual = Visual.classica,
   double alfa = 1,
   Humor humor = Humor.jogo,
+  Rumo rumo = Rumo.baixo,
+  bool andando = false,
 }) {
-  final arte = CapiArte.imagem(humor, visual);
-  if (arte != null) {
-    c.save();
-    c.translate(x, y);
-    final sq = math.sin(b) * .06;
-    c.scale((1 + sq) * f * escala, (1 - sq) * escala);
-    const l = CapiArte.lado;
-    c.drawImageRect(
-      arte,
-      Rect.fromLTWH(0, 0, arte.width.toDouble(), arte.height.toDouble()),
-      Rect.fromLTWH(-l * CapiArte.centro.dx, -l * CapiArte.centro.dy, l, l),
-      Paint()
-        ..filterQuality = FilterQuality.medium
-        ..color = Color.fromRGBO(0, 0, 0, alfa),
-    );
-    c.restore();
-    return;
+  if (humor == Humor.menu) {
+    final arte = CapiArte.imagem(visual);
+    if (arte != null) {
+      c.save();
+      c.translate(x, y);
+      final sq = math.sin(b) * .04;
+      c.scale((1 + sq) * f * escala, (1 - sq) * escala);
+      const h = CapiArte.altura;
+      final w = h * arte.width / arte.height;
+      c.drawImageRect(
+        arte,
+        Rect.fromLTWH(0, 0, arte.width.toDouble(), arte.height.toDouble()),
+        Rect.fromLTWH(-w / 2, -h / 2, w, h),
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = Color.fromRGBO(0, 0, 0, alfa),
+      );
+      c.restore();
+      return;
+    }
+  } else {
+    final q = Capi3D.quadro(visual, humor, rumo, andando);
+    if (q != null) {
+      final l = Capi3D.lado * escala, cen = Capi3D.centro;
+      c.save();
+      c.translate(x, y);
+      // sombra no chão: a Capi "pisa" no brejo
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(0, 11 * escala),
+          width: 26 * escala,
+          height: 9 * escala,
+        ),
+        _p(Colors.black.withValues(alpha: .22 * alfa)),
+      );
+      // de lado, a folha olha para a esquerda
+      if (rumo == Rumo.lado && f > 0 && humor != Humor.vitoria) {
+        c.scale(-1, 1);
+      }
+      c.drawImageRect(
+        q.$1,
+        q.$2,
+        Rect.fromLTWH(-l * cen.dx, -l * cen.dy, l, l),
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = Color.fromRGBO(0, 0, 0, alfa),
+      );
+      c.restore();
+      return;
+    }
   }
   final (corpo, focinho, orelha, contorno) = switch (visual) {
     Visual.noturna => (
@@ -349,6 +384,8 @@ class PinturaFase extends CustomPainter {
           g.$3 ? -1 : 1,
           visual: visual,
           alfa: .42,
+          rumo: p.rumoFantasma,
+          andando: true,
         );
       }
     }
@@ -380,6 +417,8 @@ class PinturaFase extends CustomPainter {
         humor: p.vencida
             ? Humor.vitoria
             : (p.mortes >= 8 ? Humor.morte : Humor.jogo),
+        rumo: p.rumo,
+        andando: p.andando,
       );
     }
     for (final q in particulas) {

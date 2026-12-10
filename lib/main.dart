@@ -28,8 +28,8 @@ Future<void> main() async {
   }
   final fases = Fases.deJson(await rootBundle.loadString('assets/fases.json'));
   final armazem = await Armazem.abrir();
-  await CapiArte.carregar();
   final progresso = armazem.ler();
+  await Future.wait([CapiArte.carregar(), Capi3D.carregar(progresso.visual)]);
   final celular =
       WidgetsBinding.instance.platformDispatcher.locale.languageCode;
   Lingua.atual.value = progresso.idioma == null

@@ -68,6 +68,10 @@ class Partida {
   /// Andando (para o balanço do desenho).
   bool andando = false;
 
+  /// Para onde a Capi está virada no desenho (de frente, de costas ou de
+  /// lado); fica como estava quando ela para.
+  Rumo rumo = Rumo.baixo;
+
   /// Tempo da fase (os espinhos andam com ele).
   double t = 0;
 
@@ -282,6 +286,19 @@ class Partida {
     );
   }
 
+  /// Para onde a fantasma está virada.
+  Rumo get rumoFantasma {
+    final g = fase.fantasma;
+    if (g.length < 2) return Rumo.baixo;
+    final f = math.min(g.length - 1.0, t / passoFantasma);
+    var i = math.min(g.length - 2, f.floor());
+    // parada num ponto: olha o último trecho em que andou
+    while (i > 0 && g[i] == g[i + 1]) {
+      i--;
+    }
+    return rumoDe(g[i + 1].$1 - g[i].$1, g[i + 1].$2 - g[i].$2, Rumo.baixo);
+  }
+
   /// Passo do caminho gravado (segundos); vem do arquivo das fases.
   static double passoFantasma = .06;
 
@@ -299,7 +316,7 @@ class Partida {
       }
       return ev;
     }
-    final ox = x;
+    final ox = x, oy = y;
     andando = false;
     final pm = math.sqrt(_px * _px + _py * _py);
     if (pm > 0) {
@@ -324,6 +341,7 @@ class Partida {
       _moverEixo(false, cor.$2 * ps);
     }
     if (x != ox) olhar = x > ox ? 1 : -1;
+    if (andando) rumo = rumoDe(x - ox, y - oy, rumo);
 
     for (final h in fase.perigos) {
       if (h is! Jacare || fantasma > 0) continue;
@@ -395,4 +413,20 @@ class Partida {
     }
     return false;
   }
+}
+
+/// Para onde a Capi está virada no desenho.
+enum Rumo { baixo, cima, lado }
+
+/// O rumo de um passo ([dx], [dy]). Na diagonal fica o [atual], se ainda
+/// servir, para o desenho não ficar trocando de vista a cada quadro.
+Rumo rumoDe(double dx, double dy, Rumo atual) {
+  final ax = dx.abs(), ay = dy.abs();
+  if (ax < 1e-6 && ay < 1e-6) return atual;
+  final serveLado = ax > ay * .5, serveVertical = ay > ax * .5;
+  if (atual == Rumo.lado && serveLado) return atual;
+  if (atual == Rumo.cima && serveVertical && dy < 0) return atual;
+  if (atual == Rumo.baixo && serveVertical && dy > 0) return atual;
+  if (ax >= ay) return Rumo.lado;
+  return dy < 0 ? Rumo.cima : Rumo.baixo;
 }

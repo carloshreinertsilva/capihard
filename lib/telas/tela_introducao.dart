@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../core/motor.dart';
 import '../jogo/jogo.dart';
-import '../jogo/capi_arte.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
 import 'comum.dart';
@@ -171,13 +171,17 @@ class _Desenho extends CustomPainter {
     switch (pagina) {
       case 0:
         final a = tt * 1.4, jx = math.cos(a) * .8, jy = math.sin(a) * .8;
+        // anda em círculo: a vista segue a direção do passo
+        final dx = -math.sin(a), dy = math.cos(a);
         desenharCapi(
           c,
           jx * 50,
           jy * 40 - 10,
           tt * 18,
-          jx >= 0 ? 1 : -1,
+          dx >= 0 ? 1 : -1,
           escala: 1.6,
+          rumo: rumoDe(dx, dy, dx.abs() > dy.abs() ? Rumo.lado : Rumo.baixo),
+          andando: true,
         );
         c.drawCircle(
           const Offset(0, 50),
@@ -192,7 +196,7 @@ class _Desenho extends CustomPainter {
       case 1:
         final x = math.sin(tt * 2) * 70;
         desenharEspinho(c, x, 0, tt * 3, escala: 1.5);
-        desenharCapi(c, 0, 45, 0, 1, escala: 1.4, humor: Humor.menu);
+        desenharCapi(c, 0, 45, 0, 1, escala: 1.4, rumo: Rumo.cima);
       case 2:
         c.drawRect(
           const Rect.fromLTRB(-100, -20, 100, 20),
@@ -203,9 +207,10 @@ class _Desenho extends CustomPainter {
           math.sin(tt) * 40,
           0,
           tt * 10,
-          1,
+          math.cos(tt) >= 0 ? 1 : -1,
           escala: 1.5,
-          humor: Humor.menu,
+          rumo: Rumo.lado,
+          andando: true,
         );
         desenharLaranja(c, -60, -55);
         desenharLaranja(c, 60, 55);
@@ -221,7 +226,7 @@ class _Desenho extends CustomPainter {
         ]) {
           desenharLaranja(c, x, y + math.sin(tt * 4 + x) * 2);
         }
-        desenharCapi(c, 0, 60, tt * 18, 1, escala: 1.4, humor: Humor.menu);
+        desenharCapi(c, 0, 60, tt * 18, 1, escala: 1.4, rumo: Rumo.cima);
     }
     c.restore();
   }

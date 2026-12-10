@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -674,10 +676,11 @@ class _Retrato extends CustomPainter {
   void paint(Canvas c, Size s) => desenharCapi(
     c,
     s.width / 2,
-    s.height / 2 + 4,
+    s.height / 2,
     0,
     1,
-    escala: 2.4,
+    // corpo inteiro: cabe na caixa, por mais baixa que ela seja
+    escala: math.min(2.4, s.height * .94 / CapiArte.altura),
     visual: v,
     humor: Humor.menu,
   );

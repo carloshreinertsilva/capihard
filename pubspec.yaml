@@ -65,6 +65,13 @@ flutter:
     - assets/fases.json
     - assets/sons/
     - assets/capi/
+    - assets/capi3d/
+    - assets/capi3d/classica/
+    - assets/capi3d/chapeu/
+    - assets/capi3d/oculos/
+    - assets/capi3d/coroa/
+    - assets/capi3d/noturna/
+    - assets/capi3d/dourada/
   fonts:
     - family: Fredoka
       fonts:

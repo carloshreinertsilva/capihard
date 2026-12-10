@@ -1,28 +1,27 @@
-"""Gera assets/capi/: o busto da Capi para o CapiHard, a partir das pinturas
-do CapiBlocks (poses e acessórios em ../Capiblocks/assets/capi).
+"""Gera assets/capi/: a Capi feliz de corpo inteiro para os menus do
+CapiHard, a partir das pinturas do CapiBlocks (poses e acessórios em
+../Capiblocks/assets/capi).
 
-Cada imagem é um quadrado em volta da cabeça, com o acessório do visual já
-encaixado (pelas mesmas medidas do CapiBlocks: posição em distâncias entre
-os olhos) e a base esmaecida, para a Capi aparecer de cima no brejo.
+Cada imagem tem o acessório do visual já encaixado (pelas mesmas medidas do
+CapiBlocks: posição em distâncias entre os olhos) e a mesma moldura em
+todos os visuais, com folga em cima para o chapéu e a coroa. Dentro da fase
+a Capi é a 3D (tool/capi3d/).
 
     python tool/capi/gerar.py [pasta do CapiBlocks]
 """
 import pathlib
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 CB = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ.parent / 'Capiblocks') / 'assets/capi'
 SAIDA = RAIZ / 'assets/capi'
-LADO = 160  # px da imagem final (desenhada a ~34 px lógicos: 4x de folga)
+ALTURA = 256  # px da imagem final (desenhada a ~52 px lógicos)
 
 # Pose: (olhos x, olhos y, distância entre os olhos, largura e altura da
 # pintura original) — de PoseArte em lib/ui/capi_arte.dart do CapiBlocks.
 POSES = {
-    'jogo': ('preocupado', 547.5, 395.5, 609, 1098, 1649),
-    'morte': ('triste', 279.5, 186, 299.5, 560, 812),
-    'vitoria': ('comemora', 450, 172.5, 289, 895, 936),
     'menu': ('feliz', 699.5, 379.5, 609, 1400, 1640),
 }
 # Acessório: (arquivo, largura, dx, dy, fx, fy) em distâncias entre os olhos.
@@ -40,11 +39,11 @@ VISUAIS = {
     'noturna': ('galaxia', None),
     'dourada': ('dourado', None),
 }
-# O quadrado: 2,8 distâncias entre os olhos, do topo do chapéu ao queixo.
-TOPO, BASE, MEIA = 1.75, 1.05, 1.4
+# Folga acima dos olhos (chapéu e coroa), em distâncias entre os olhos.
+TOPO = 1.75
 
 
-def busto(humor, visual):
+def retrato(humor, visual):
     nome, ex, ey, d, w, _ = POSES[humor]
     pelagem, item = VISUAIS[visual]
     corpo = Image.open(CB / f'poses/{nome}_{pelagem}.webp').convert('RGBA')
@@ -65,18 +64,13 @@ def busto(humor, visual):
         maior = Image.new('RGBA', tela.size, (0, 0, 0, 0))
         maior.alpha_composite(im, (round(x), round(y)))
         tela = Image.alpha_composite(tela, maior)
-    # Recorte quadrado (fora da pintura fica transparente).
-    caixa = (ex - MEIA * d, ey - TOPO * d, ex + MEIA * d, ey + BASE * d)
-    lado = MEIA * 2 * d
-    rec = Image.new('RGBA', (round(lado), round(lado)), (0, 0, 0, 0))
-    rec.alpha_composite(tela.crop(tuple(round(v) for v in caixa)))
-    rec = rec.resize((LADO, LADO), Image.LANCZOS)
-    # Base esmaecida: o corpo some em direção à borda de baixo.
-    mascara = Image.new('L', (LADO, LADO), 0)
-    ImageDraw.Draw(mascara).ellipse((LADO * .04, -LADO * .6, LADO * .96, LADO * .97), fill=255)
-    mascara = mascara.filter(ImageFilter.GaussianBlur(LADO * .04))
-    alfa = Image.composite(rec.split()[3], Image.new('L', rec.size, 0), mascara)
-    rec.putalpha(alfa)
+    # Moldura: dos olhos até as bordas da pintura, e TOPO acima dos olhos.
+    _, _, _, _, w, h = POSES[humor]
+    k2 = corpo.width / w
+    meia = max(ex - m, m + w * k2 - ex)
+    caixa = (ex - meia, ey - TOPO * d, ex + meia, m + h * k2)
+    rec = tela.crop(tuple(round(v) for v in caixa))
+    rec = rec.resize((round(ALTURA * rec.width / rec.height), ALTURA), Image.LANCZOS)
     return rec
 
 
@@ -85,7 +79,7 @@ def main():
     total = 0
     for humor in POSES:
         for visual in VISUAIS:
-            busto(humor, visual).save(SAIDA / f'{humor}_{visual}.webp', quality=88, method=6)
+            retrato(humor, visual).save(SAIDA / f'{humor}_{visual}.webp', quality=88, method=6)
             total += 1
     print(total, 'imagens em', SAIDA)
 
