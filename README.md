@@ -70,3 +70,13 @@ encostar na água ou se a boia ficar num lugar perigoso.
 `distribution/ficha/{pt,en,es}.txt`. Cada item da descrição precisa estar em
 `docs/loja/promessas.json`, com a tela onde aparece e os testes que provam
 que funciona; `test/ficha_test.dart` falha se a ficha prometer algo sem teste.
+
+## A Capi
+
+O busto da Capi (`assets/capi/`) sai das pinturas do CapiBlocks, a mesma
+Capi das duas lojas: `python tool/capi/gerar.py` recorta a cabeça de quatro
+poses (preocupada jogando, triste depois de 8 mortes, comemorando ao vencer,
+feliz nos menus), encaixa o acessório de cada visual (chapéu de palha,
+óculos escuros, coroa) e troca a pelagem (Noturna = galáxia, Dourada =
+dourado). Precisa da pasta do CapiBlocks ao lado (`../Capiblocks`). Nos
+testes de unidade vale o desenho em código de `lib/jogo/pintura.dart`.

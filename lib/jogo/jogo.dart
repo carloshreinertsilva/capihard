@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+
+import '../core/fases.dart';
+import '../core/progresso.dart';
+import '../core/regras.dart';
+import '../l10n/idioma.dart';
+import '../servicos/anuncios.dart';
+import '../servicos/armazem.dart';
+import '../servicos/loja.dart';
+import '../servicos/sons.dart';
+
+/// O estado do jogo todo: as fases, o progresso salvo, os anúncios, a loja
+/// e os sons. As telas leem daqui e avisam quando algo muda.
+class Jogo extends ChangeNotifier {
+  Jogo({
+    required this.fases,
+    required this.progresso,
+    required this.anuncios,
+    required ServicoLoja Function(Progresso, Future<void> Function()) loja,
+    this.armazem,
+    this.regras = const RegrasAnuncio(),
+    DateTime Function()? relogio,
+  }) : relogio = relogio ?? DateTime.now,
+       sons = Sons(ligado: progresso.som) {
+    this.loja = loja(progresso, salvar)..addListener(notifyListeners);
+  }
+
+  final Fases fases;
+  final Progresso progresso;
+  final ServicoAnuncios anuncios;
+  late final ServicoLoja loja;
+  final Armazem? armazem;
+  RegrasAnuncio regras;
+  final Sons sons;
+
+  /// O que aconteceu em cada fase do mundo que está sendo jogado (para a
+  /// tela de mundo vencido).
+  final rodada = <int, ResumoFase>{};
+  int? rodadaMundo;
+  DateTime Function() relogio;
+
+  String get hoje {
+    final d = relogio();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> salvar() async {
+    await armazem?.gravar(progresso);
+    notifyListeners();
+  }
+
+  /// O nome traduzido de uma fase, mundo ou dica (vêm em português do arquivo).
+  String texto(String pt) => tr(pt);
+
+  /// "1-5" ou "Chefe".
+  String rotuloFase(Fase f) =>
+      f.chefe ? tr('Chefe') : '${f.mundo + 1}-${f.numero + 1}';
+
+  int get ajudasGratis =>
+      progresso.gratisRestantes(hoje, regras.ajudasGratisPorDia);
+
+  /// O texto do botão de uma ajuda liberada.
+  String rotuloUsarAjuda() {
+    if (!anuncios.temAnuncios) return tr('Usar');
+    final g = ajudasGratis;
+    if (g > 0) return tr('Usar (grátis, {n} hoje)', {'n': g});
+    if (progresso.pro) return tr('Usar');
+    return tr('Assistir anúncio');
+  }
+
+  /// Paga uma ajuda: o Capi Pro usa à vontade; "Sem anúncios" usa as grátis
+  /// do dia; os outros assistem a um anúncio recompensado. Verdadeiro se pode
+  /// dar a ajuda.
+  Future<bool> pagarAjuda(BuildContext context, String rotulo) async {
+    if (!anuncios.temAnuncios || progresso.pro) return true;
+    if (ajudasGratis > 0) {
+      progresso.gratisUsadas++;
+      await salvar();
+      return true;
+    }
+    return recompensado(context, rotulo);
+  }
+
+  /// Anúncio recompensado (também zera a contagem do intervalo).
+  Future<bool> recompensado(BuildContext context, String rotulo) async {
+    final ok = await anuncios.recompensado(context, rotulo);
+    if (ok) {
+      progresso.anuncioVisto(relogio());
+      await salvar();
+    }
+    return ok;
+  }
+
+  /// O intervalo pode passar agora, depois de uma fase com [mortesNaFase]?
+  bool podeIntervalo(int mortesNaFase) =>
+      anuncios.temAnuncios &&
+      regras.podeIntervalo(
+        semAnuncios: progresso.semAnuncios,
+        vencidasDesdeAnuncio: progresso.desdeAnuncio,
+        fasesVencidas: progresso.totalVencidas,
+        tempoDeJogo: Duration(seconds: progresso.tempoJogo.round()),
+        desdeUltimoAnuncio: relogio().difference(
+          DateTime.fromMillisecondsSinceEpoch(progresso.ultimoAnuncio),
+        ),
+        mortesNaFase: mortesNaFase,
+      );
+
+  /// Ao tocar em "Próxima": mostra o intervalo se as regras deixarem.
+  Future<void> talvezIntervalo(BuildContext context, int mortesNaFase) async {
+    if (!podeIntervalo(mortesNaFase)) return;
+    if (await anuncios.intervalo(context)) {
+      progresso.anuncioVisto(relogio());
+      await salvar();
+    }
+  }
+
+  /// Por que o intervalo ainda não aparece (para os Ajustes).
+  String situacaoAnuncios() {
+    if (progresso.semAnuncios) {
+      return progresso.pro
+          ? tr('Capi Pro: sem anúncios e ajudas à vontade.')
+          : tr(
+              'Sem anúncios: o intervalo não aparece; as ajudas são grátis {n} vezes por dia, depois por anúncio.',
+              {'n': regras.ajudasGratisPorDia},
+            );
+    }
+    if (!anuncios.temAnuncios) {
+      return tr('Esta versão não tem anúncios: as ajudas são grátis.');
+    }
+    return tr(
+      'Um intervalo a cada {n} fases vencidas, nunca depois de uma morte. Assistir a um anúncio de ajuda adia o próximo.',
+      {'n': regras.aCada},
+    );
+  }
+
+  void mudarSom(bool v) {
+    progresso.som = v;
+    sons.ligado = v;
+    salvar();
+  }
+
+  void mudarIdioma(String? codigo) {
+    progresso.idioma = codigo;
+    Lingua.atual.value = codigo == null
+        ? Idioma.doCelular(
+            WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+          )
+        : Idioma.values.byName(codigo);
+    salvar();
+  }
+}
+
+class ResumoFase {
+  const ResumoFase(this.mortes, this.segundos, this.laranjas, this.ajuda);
+  final int mortes, laranjas;
+  final double segundos;
+  final bool ajuda;
+}
