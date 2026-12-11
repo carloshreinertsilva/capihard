@@ -44,7 +44,9 @@ aqui custou uma recusa, um dia de espera ou uma versão quebrada.
 - A Apple recusou por 4.3(a) uma ficha genérica: destacar o que o jogo tem
   de próprio.
 - Nenhum texto do iPhone cita Android ou Google Play.
-- Ícone: `tool/capi3d/icone.py` (Blender) → `tool/loja/icone.py` →
+- Ícone e banner: a Capi pintada no Gemini (`art/loja/fontes/`, conversa
+  "Capiblocks - Imagens APP" na conta Carlos Pro), recortada pelo
+  `tool/recortar_fundo.py` do CapiBlocks → `tool/loja/icone.py` →
   `tool/loja/espalhar_icone.py`.
 - iPad pede capturas de 2048x2732. Prévia em vídeo da App Store precisa de
   faixa de áudio (uma muda serve: `ffmpeg ... anullsrc`).

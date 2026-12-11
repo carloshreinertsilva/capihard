@@ -1,6 +1,6 @@
 """Banner da Google Play (1024x500): a Capi 3D, o nome e uma frase.
 
-Uso: python tool/loja/banner.py <capi.png>   (sai de tool/capi3d/icone.py)
+Uso: python tool/loja/banner.py art/loja/fontes/capi_foge.webp
 Grava art/loja/banner_<idioma>.png.
 """
 
@@ -20,7 +20,7 @@ FRASES = {'pt': 'Desvie. Morra. Tente de novo.',
 
 capi = Image.open(sys.argv[1]).convert('RGBA')
 capi = capi.crop(capi.getbbox())
-capi = capi.resize((int(capi.width * 420 / capi.height), 420), Image.LANCZOS)
+capi = capi.resize((int(capi.width * 390 / capi.height), 390), Image.LANCZOS)
 
 for lingua, frase in FRASES.items():
     img = gradiente(1024, 500).convert('RGBA')
@@ -30,7 +30,7 @@ for lingua, frase in FRASES.items():
         n = (dx * dx + dy * dy) ** .5
         rastro(d, x, y, e, dx / n, dy / n)
         espinho(d, x, y, e, a)
-    img.alpha_composite(capi, (60, 500 - 420 - 30))
+    img.alpha_composite(capi, (50, 500 - 390 - 55))
     f1 = fonte(118, 700)
     f2 = fonte(40, 500)
     cx = 690

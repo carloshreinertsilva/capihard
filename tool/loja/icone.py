@@ -4,7 +4,8 @@ espinhos vermelhos do jogo voando em volta.
 Uso:
   python tool/loja/icone.py <capi.png> [pasta]
 
-<capi.png> sai de tool/capi3d/icone.py. Grava em [pasta] (padrão art/loja):
+<capi.png> é a Capi recortada (art/loja/fontes/capi_foge.webp, pintada no
+Gemini e recortada por tool/recortar_fundo.py do CapiBlocks). Grava em [pasta] (padrão art/loja):
 icone_1024.png (o ícone inteiro, sem transparência), icone_fundo.png (só o
 brejo) e icone_frente.png (Capi e espinhos, transparente), que formam o
 ícone adaptativo do Android. Depois, tool/loja/espalhar_icone.py.
@@ -73,7 +74,7 @@ def main(CAPI, PASTA):
     # Água salva no chão: uma poça clara sob a Capi.
     camada = Image.new('RGBA', (M, M))
     d = ImageDraw.Draw(camada)
-    d.ellipse((M * .2, M * .80, M * .8, M * .97), fill=AGUA + (70,))
+    d.ellipse((M * .18, M * .76, M * .82, M * .93), fill=AGUA + (70,))
     camada = camada.filter(ImageFilter.GaussianBlur(M * .02))
     im.alpha_composite(camada)
 
@@ -89,13 +90,13 @@ def main(CAPI, PASTA):
     # A Capi: recorta o que tem cor e encaixa grande, um pouco abaixo do centro.
     capi = Image.open(CAPI).convert('RGBA')
     capi = capi.crop(capi.getbbox())
-    alt = int(M * .80)
+    alt = int(M * .64)
     capi = capi.resize((int(capi.width * alt / capi.height), alt), Image.LANCZOS)
     x = (M - capi.width) // 2
-    y = int(M * .93) - alt
+    y = int(M * .87) - alt
     sombra = Image.new('RGBA', (M, M))
     ds = ImageDraw.Draw(sombra)
-    ds.ellipse((M * .3, M * .885, M * .7, M * .955), fill=(0, 0, 0, 110))
+    ds.ellipse((M * .32, M * .835, M * .68, M * .895), fill=(0, 0, 0, 110))
     sombra = sombra.filter(ImageFilter.GaussianBlur(M * .012))
     im.alpha_composite(sombra)
     im.alpha_composite(capi, (x, y))
