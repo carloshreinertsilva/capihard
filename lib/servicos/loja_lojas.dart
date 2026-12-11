@@ -67,18 +67,32 @@ class LojaDoCelular extends ServicoLoja {
       }
       // No Android, uma compra aprovada com o jogo fechado só aparece
       // perguntando. No iPhone isso pediria login à toa.
+      // Só fica marcado se a consulta deu certo: com a rede oscilando na
+      // abertura, a próxima vez tenta de novo.
       if (disponivel && _android && !_consultouCompras) {
-        _consultouCompras = true;
         await _iap.restorePurchases();
+        _consultouCompras = true;
       }
     } catch (_) {}
   }
 
   @override
-  String preco(Produto p) => _detalhes[p.id]?.price ?? p.precoBase;
+  String? preco(Produto p) => _detalhes[p.id]?.price ?? super.preco(p);
 
   @override
   Future<ResultadoCompra> comprar(Produto p) async {
+    final r = await _comprar(p);
+    // No Android, "item já comprado" chega como erro: quem já pagou (num
+    // celular novo, por exemplo) recebe a compra em vez de "Nada foi
+    // cobrado".
+    if (r == ResultadoCompra.erro && _android) {
+      await restaurar();
+      if (progresso.compras.contains(p.id)) return ResultadoCompra.ok;
+    }
+    return r;
+  }
+
+  Future<ResultadoCompra> _comprar(Produto p) async {
     if (!_detalhes.containsKey(p.id)) await iniciar();
     final d = _detalhes[p.id];
     if (d == null) return ResultadoCompra.indisponivel;
@@ -103,8 +117,23 @@ class LojaDoCelular extends ServicoLoja {
     return espera.future;
   }
 
+  Future<int?>? _restaurando;
+
   @override
-  Future<int?> restaurar() async {
+  bool get restaurando => _restaurando != null;
+
+  /// Um segundo toque enquanto a primeira restauração corre espera por ela.
+  @override
+  Future<int?> restaurar() {
+    final r = _restaurando ??= _restaurar().whenComplete(() {
+      _restaurando = null;
+      notifyListeners();
+    });
+    notifyListeners();
+    return r;
+  }
+
+  Future<int?> _restaurar() async {
     try {
       if (_assinatura == null) await iniciar();
       _restauradas = <String>{};

@@ -12,6 +12,8 @@ import 'l10n/idioma.dart';
 import 'servicos/anuncios.dart';
 import 'servicos/armazem.dart';
 import 'servicos/loja.dart';
+import 'servicos/musica/musica.dart';
+import 'servicos/musica/tocador.dart';
 import 'servicos/sons.dart';
 import 'telas/comum.dart';
 import 'telas/tela_introducao.dart';
@@ -34,7 +36,7 @@ Future<void> main() async {
       WidgetsBinding.instance.platformDispatcher.locale.languageCode;
   Lingua.atual.value = progresso.idioma == null
       ? Idioma.doCelular(celular)
-      : Idioma.values.byName(progresso.idioma!);
+      : Idioma.porCodigo(progresso.idioma!);
   tituloVoltar = () => tr('Voltar');
 
   final anuncios = kPonteDeTestes
@@ -45,12 +47,17 @@ Future<void> main() async {
     progresso: progresso,
     armazem: armazem,
     anuncios: anuncios,
+    musica: Musica(
+      ligada: progresso.musica,
+      tocador: kPonteDeTestes ? null : Tocador(),
+    ),
     loja: (p, salvar) => kPonteDeTestes
         ? LojaDeTeste(p, salvar)
         : (ServicoLoja.lojas(p, salvar) ?? SemLoja(p, salvar)),
   );
   if (kPonteDeTestes) _ligarPonte(ponte, jogo);
   runApp(AppCapiHard(jogo: jogo));
+  jogo.musica.tocar(Trilha.menu);
   if (!kIsWeb) {
     jogo.anuncios.iniciar();
     jogo.loja.iniciar();

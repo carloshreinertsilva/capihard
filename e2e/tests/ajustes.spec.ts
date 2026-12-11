@@ -46,10 +46,15 @@ test('ajustes: privacidade, introdução de novo e apagar progresso', async ({ p
 test('idioma: inglês e espanhol pelos Ajustes, e a escolha fica', async ({ page }) => {
   await abrirNoMenu(page);
   await tocar(page, 'Ajustes');
+  // Trocar o idioma refaz o app, mas o jogador continua nos Ajustes.
   await tocar(page, 'Idioma: English');
+  await esperar(page, (e) => e.tela === 'ajustes' && e.idioma === 'en', 'Ajustes em inglês');
+  await tocar(page, 'Back');
   await expect(page.getByRole('button', { name: /^Play · World 1 · Level 1 · / })).toBeVisible();
   await tocar(page, 'Settings');
   await tocar(page, 'Language: Español');
+  await esperar(page, (e) => e.tela === 'ajustes' && e.idioma === 'es', 'Ajustes en español');
+  await tocar(page, 'Volver');
   await expect(page.getByRole('button', { name: /^Jugar · Mundo 1 · Nivel 1 · / })).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => (window as any).__ch !== undefined);

@@ -10,6 +10,7 @@ import 'comum.dart';
 /// Mostra o resultado de "Restaurar compras" numa janela por cima de tudo
 /// (lição da revisão da Apple: o aviso no rodapé ficava escondido).
 Future<void> restaurarCompras(BuildContext context, Jogo jogo) async {
+  if (jogo.loja.restaurando) return;
   final n = await jogo.loja.restaurar();
   if (!context.mounted) return;
   final msg = n == null
@@ -131,7 +132,9 @@ class _TelaLojaState extends State<TelaLoja> with TelaComNome {
                   fontSize: 16,
                 ),
               ),
-              onPressed: () => restaurarCompras(context, widget.jogo),
+              onPressed: loja.restaurando
+                  ? null
+                  : () => restaurarCompras(context, widget.jogo),
               icon: const Icon(Icons.restore_rounded),
               label: Text(tr('Restaurar compras')),
             ),
@@ -195,9 +198,13 @@ class _TelaLojaState extends State<TelaLoja> with TelaComNome {
                 ? tr('Comprado')
                 : (_comprando == p
                       ? tr('Comprando...')
+                      : preco == null
+                      ? tr('Comprar')
                       : tr('Comprar por {p}', {'p': preco})),
             rotulo: tem
                 ? tr('{n}: comprado', {'n': nome})
+                : preco == null
+                ? tr('Comprar {n}', {'n': nome})
                 : tr('Comprar {n} por {p}', {'n': nome, 'p': preco}),
             cor: Cores.laranja,
             sombra: const Color(0xFFA85D00),

@@ -21,6 +21,12 @@ enum Idioma {
     'es' => Idioma.es,
     _ => Idioma.en,
   };
+
+  /// O idioma salvo nos Ajustes; um código que o jogo não conhece (de outra
+  /// versão, por exemplo) vale como o do celular.
+  static Idioma porCodigo(String codigo) =>
+      Idioma.values.asNameMap()[codigo] ??
+      doCelular(PlatformDispatcher.instance.locale.languageCode);
 }
 
 abstract final class Lingua {

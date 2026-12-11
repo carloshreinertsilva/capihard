@@ -55,6 +55,12 @@ class _TelaInicioState extends State<TelaInicio>
     super.initState();
     _t = createTicker((d) => _tempo.value = d.inMicroseconds / 1e6)..start();
     widget.jogo.addListener(_mudou);
+    if (widget.jogo.reabrirAjustes) {
+      widget.jogo.reabrirAjustes = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ir(TelaAjustes(jogo: widget.jogo));
+      });
+    }
   }
 
   void _mudou() => setState(() {});

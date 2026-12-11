@@ -7,6 +7,7 @@ import '../l10n/idioma.dart';
 import '../servicos/anuncios.dart';
 import '../servicos/armazem.dart';
 import '../servicos/loja.dart';
+import '../servicos/musica/musica.dart';
 import '../servicos/sons.dart';
 
 /// O estado do jogo todo: as fases, o progresso salvo, os anúncios, a loja
@@ -20,8 +21,10 @@ class Jogo extends ChangeNotifier {
     this.armazem,
     this.regras = const RegrasAnuncio(),
     DateTime Function()? relogio,
+    Musica? musica,
   }) : relogio = relogio ?? DateTime.now,
-       sons = Sons(ligado: progresso.som) {
+       sons = Sons(ligado: progresso.som),
+       musica = musica ?? Musica(ligada: progresso.musica) {
     this.loja = loja(progresso, salvar)..addListener(notifyListeners);
   }
 
@@ -32,6 +35,7 @@ class Jogo extends ChangeNotifier {
   final Armazem? armazem;
   RegrasAnuncio regras;
   final Sons sons;
+  final Musica musica;
 
   /// O que aconteceu em cada fase do mundo que está sendo jogado (para a
   /// tela de mundo vencido).
@@ -61,10 +65,9 @@ class Jogo extends ChangeNotifier {
 
   /// O texto do botão de uma ajuda liberada.
   String rotuloUsarAjuda() {
-    if (!anuncios.temAnuncios) return tr('Usar');
+    if (!anuncios.temAnuncios || progresso.pro) return tr('Usar');
     final g = ajudasGratis;
     if (g > 0) return tr('Usar (grátis, {n} hoje)', {'n': g});
-    if (progresso.pro) return tr('Usar');
     return tr('Assistir anúncio');
   }
 
@@ -139,13 +142,24 @@ class Jogo extends ChangeNotifier {
     salvar();
   }
 
+  void mudarMusica(bool v) {
+    progresso.musica = v;
+    musica.ligar(v);
+    salvar();
+  }
+
+  /// Trocar o idioma refaz o app inteiro (e volta ao Início): o Início
+  /// reabre os Ajustes, onde o jogador estava.
+  bool reabrirAjustes = false;
+
   void mudarIdioma(String? codigo) {
     progresso.idioma = codigo;
+    reabrirAjustes = true;
     Lingua.atual.value = codigo == null
         ? Idioma.doCelular(
             WidgetsBinding.instance.platformDispatcher.locale.languageCode,
           )
-        : Idioma.values.byName(codigo);
+        : Idioma.porCodigo(codigo);
     salvar();
   }
 }

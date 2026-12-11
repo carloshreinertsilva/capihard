@@ -132,6 +132,12 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
         ],
         _rotulo(tr('Sons')),
         _simNao(tr('Sons'), pr.som, (v) => _mudar(() => jogo.mudarSom(v))),
+        _rotulo(tr('Música')),
+        _simNao(
+          tr('Música'),
+          pr.musica,
+          (v) => _mudar(() => jogo.mudarMusica(v)),
+        ),
         _rotulo(tr('Vibrar ao morrer')),
         _simNao(
           tr('Vibrar ao morrer'),
@@ -174,8 +180,11 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
             rotulo: tr(
               'Restaurar compras: traz de volta o que você já comprou',
             ),
-            aoTocar: () =>
-                restaurarCompras(context, jogo).then((_) => setState(() {})),
+            aoTocar: jogo.loja.restaurando
+                ? null
+                : () => restaurarCompras(context, jogo).then((_) {
+                    if (mounted) setState(() {});
+                  }),
           ),
           const SizedBox(height: 4),
           texto(
