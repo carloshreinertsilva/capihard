@@ -65,6 +65,7 @@ class _TelaPartidaState extends State<TelaPartida>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    jogo.musica.entrarNaPartida(jogo.fases.fases[indice].mundo);
     _carregar(indice);
     _ticker = createTicker(_tique)..start();
     final ponte = PonteDeTestes.instancia;
@@ -106,6 +107,7 @@ class _TelaPartidaState extends State<TelaPartida>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    jogo.musica.sairDaPartida();
     _ticker.dispose();
     _avisoTimer?.cancel();
     _foco.dispose();
@@ -134,6 +136,7 @@ class _TelaPartidaState extends State<TelaPartida>
       jogo.rodada.clear();
       jogo.rodadaMundo = f.mundo;
     }
+    jogo.musica.mundoDaPartida(f.mundo);
     jogo.progresso.ultima = k;
     jogo.salvar();
     _camada = _Camada.nenhuma;
@@ -284,6 +287,7 @@ class _TelaPartidaState extends State<TelaPartida>
     );
     jogo.salvar();
     jogo.sons.tocar(Som.vitoria);
+    jogo.musica.abaixar();
     _particulas.addAll(
       Particula.explosao(
         p.x,
@@ -315,6 +319,7 @@ class _TelaPartidaState extends State<TelaPartida>
   }
 
   void _pausar() {
+    _dedoId = null;
     _dedo = null;
     _base = null;
     _teclas.clear();
@@ -343,7 +348,23 @@ class _TelaPartidaState extends State<TelaPartida>
     ),
   };
 
-  Future<void> _usarAjuda(Ajuda a) async {
+  /// Um toque em "Próxima fase" ou numa ajuda ainda em andamento (esperando
+  /// o anúncio, salvando): um segundo toque não pula outra fase.
+  bool _indo = false;
+
+  Future<void> _soUmaVez(Future<void> Function() f) async {
+    if (_indo) return;
+    _indo = true;
+    try {
+      await f();
+    } finally {
+      _indo = false;
+    }
+  }
+
+  Future<void> _usarAjuda(Ajuda a) => _soUmaVez(() => _aplicarAjuda(a));
+
+  Future<void> _aplicarAjuda(Ajuda a) async {
     final ok = await jogo.pagarAjuda(context, _nomeAjuda(a));
     if (!mounted || !ok) return;
     switch (a) {
@@ -370,7 +391,9 @@ class _TelaPartidaState extends State<TelaPartida>
     }
   }
 
-  Future<void> _proxima() async {
+  Future<void> _proxima() => _soUmaVez(_irParaProxima);
+
+  Future<void> _irParaProxima() async {
     if (fase.chefe) {
       final w = fase.mundo;
       await Navigator.of(context).pushReplacement(
@@ -426,8 +449,8 @@ class _TelaPartidaState extends State<TelaPartida>
   }
 
   void _dedoMove(PointerMoveEvent e) {
-    if (e.pointer != _dedoId) return;
-    final antes = _dedo!;
+    final antes = _dedo;
+    if (e.pointer != _dedoId || antes == null) return;
     _dedo = e.localPosition;
     if (jogo.progresso.controle.name == 'arrasto') {
       final d = e.localPosition - antes;

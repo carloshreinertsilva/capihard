@@ -23,7 +23,19 @@ class TelaFimDoMundo extends StatefulWidget {
 class _TelaFimDoMundoState extends State<TelaFimDoMundo> with TelaComNome {
   @override
   String get nomeDaTela => 'fimDoMundo';
-  bool _dobrou = false;
+  bool _dobrou = false, _dobrando = false;
+
+  /// O resumo deste mundo fica com a tela, e a rodada do jogo recomeça: jogar
+  /// o chefe de novo não traz de volta as laranjas do mundo inteiro (nem
+  /// outro "Dobrar laranjas").
+  late final Map<int, ResumoFase> _rodada;
+
+  @override
+  void initState() {
+    super.initState();
+    _rodada = Map.of(widget.jogo.rodada);
+    widget.jogo.rodada.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +43,7 @@ class _TelaFimDoMundoState extends State<TelaFimDoMundo> with TelaComNome {
         w = widget.mundo,
         fs = jogo.fases,
         ultimo = w == fs.mundos.length - 1;
-    final r = jogo.rodada;
+    final r = _rodada;
     final mortes = r.values.fold<int>(0, (a, x) => a + x.mortes);
     final seg = r.values.fold<double>(0, (a, x) => a + x.segundos);
     final laranjas = r.values.fold<int>(0, (a, x) => a + x.laranjas);
@@ -105,16 +117,21 @@ class _TelaFimDoMundoState extends State<TelaFimDoMundo> with TelaComNome {
                       : tr('Dobrar laranjas (+{n})', {'n': laranjas})),
             cor: Cores.ajuda,
             sombra: const Color(0xFF5D4FA0),
-            aoTocar: _dobrou
+            aoTocar: _dobrou || _dobrando
                 ? null
                 : () async {
+                    setState(() => _dobrando = true);
                     final ok = jogo.anuncios.temAnuncios
                         ? await jogo.recompensado(
                             context,
                             tr('Dobrar laranjas'),
                           )
                         : true;
-                    if (!ok || !mounted) return;
+                    if (!mounted) return;
+                    if (!ok) {
+                      setState(() => _dobrando = false);
+                      return;
+                    }
                     jogo.progresso.laranjas += laranjas;
                     await jogo.salvar();
                     setState(() => _dobrou = true);

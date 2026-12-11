@@ -214,6 +214,9 @@ const Map<String, String> enGeral = {
   'Área do jogo: encoste o dedo e incline para mover a Capi':
       'Game area: touch and tilt your finger to move Capi',
   'Óculos escuros': 'Sunglasses',
+  'Música': 'Music',
+  'Comprar': 'Buy',
+  'Comprar {n}': 'Buy {n}',
 };
 
 const Map<String, String> esGeral = {
@@ -431,4 +434,7 @@ const Map<String, String> esGeral = {
   'Área do jogo: encoste o dedo e incline para mover a Capi':
       'Área de juego: toca y mueve el dedo para mover a la Capi',
   'Óculos escuros': 'Lentes oscuros',
+  'Música': 'Música',
+  'Comprar': 'Comprar',
+  'Comprar {n}': 'Comprar {n}',
 };

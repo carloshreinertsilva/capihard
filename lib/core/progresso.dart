@@ -55,6 +55,9 @@ class Progresso {
   bool marcas = true;
   bool som = true;
 
+  /// A música de fundo (Ajustes → Música).
+  bool musica = true;
+
   /// Idioma escolhido ('pt', 'en', 'es') ou nulo para o do celular.
   String? idioma;
 
@@ -184,46 +187,103 @@ class Progresso {
     'vibrar': vibrar,
     'marcas': marcas,
     'som': som,
+    'musica': musica,
     'idioma': idioma,
     'introVista': introVista,
   };
 
   String codificar() => jsonEncode(toJson());
 
-  /// Lê o que foi salvo; um texto estragado vira um progresso novo.
+  /// Lê o que foi salvo; um texto estragado vira um progresso novo, e um
+  /// campo estragado volta ao padrão.
   static Progresso ler(String? texto) {
     final p = Progresso();
     if (texto == null || texto.isEmpty) return p;
+    void campo(void Function() f) {
+      try {
+        f();
+      } catch (_) {}
+    }
+
     try {
       final j = jsonDecode(texto) as Map<String, dynamic>;
       T v<T>(String k, T padrao) => j[k] is T ? j[k] as T : padrao;
-      for (final e in v<Map<String, dynamic>>('melhor', {}).entries) {
-        p.melhor[int.parse(e.key)] = (e.value as num).toInt();
-      }
-      p.ajudadas.addAll(v<List<dynamic>>('ajudadas', []).cast<int>());
-      p.puladas.addAll(v<List<dynamic>>('puladas', []).cast<int>());
-      p.mortes = v('mortes', 0);
-      p.ultima = v('ultima', 0);
-      p.laranjas = v('laranjas', 0);
-      p.desdeAnuncio = v('desdeAnuncio', 0);
-      p.ultimoAnuncio = v('ultimoAnuncio', 0);
-      p.tempoJogo = v<num>('tempoJogo', 0).toDouble();
-      p.gratisDia = v('gratisDia', '');
-      p.gratisUsadas = v('gratisUsadas', 0);
-      p.compras.addAll(v<List<dynamic>>('compras', []).cast<String>());
-      p.visuais.addAll(v<List<dynamic>>('visuais', []).cast<String>());
-      p.visual = Visual.porNome(v<String?>('visual', null));
-      p.controle = Controle.values.firstWhere(
-        (c) => c.name == j['controle'],
-        orElse: () => Controle.joystick,
-      );
-      p.joystick = v('joystick', 1);
-      p.sensibilidade = v<num>('sensibilidade', 1.2).toDouble();
-      p.vibrar = v('vibrar', true);
-      p.marcas = v('marcas', true);
-      p.som = v('som', true);
-      p.idioma = v<String?>('idioma', null);
-      p.introVista = v('introVista', false);
+      // Cada campo por si: um valor estragado volta ao padrão sem levar
+      // junto o resto (as compras, por exemplo).
+      campo(() {
+        for (final e in v<Map<String, dynamic>>('melhor', {}).entries) {
+          p.melhor[int.parse(e.key)] = (e.value as num).toInt();
+        }
+      });
+      campo(() {
+        p.ajudadas.addAll(v<List<dynamic>>('ajudadas', []).cast<int>());
+      });
+      campo(() {
+        p.puladas.addAll(v<List<dynamic>>('puladas', []).cast<int>());
+      });
+      campo(() {
+        p.mortes = v('mortes', 0);
+      });
+      campo(() {
+        p.ultima = v('ultima', 0);
+      });
+      campo(() {
+        p.laranjas = v('laranjas', 0);
+      });
+      campo(() {
+        p.desdeAnuncio = v('desdeAnuncio', 0);
+      });
+      campo(() {
+        p.ultimoAnuncio = v('ultimoAnuncio', 0);
+      });
+      campo(() {
+        p.tempoJogo = v<num>('tempoJogo', 0).toDouble();
+      });
+      campo(() {
+        p.gratisDia = v('gratisDia', '');
+      });
+      campo(() {
+        p.gratisUsadas = v('gratisUsadas', 0);
+      });
+      campo(() {
+        p.compras.addAll(v<List<dynamic>>('compras', []).cast<String>());
+      });
+      campo(() {
+        p.visuais.addAll(v<List<dynamic>>('visuais', []).cast<String>());
+      });
+      campo(() {
+        p.visual = Visual.porNome(v<String?>('visual', null));
+      });
+      campo(() {
+        p.controle = Controle.values.firstWhere(
+          (c) => c.name == j['controle'],
+          orElse: () => Controle.joystick,
+        );
+      });
+      campo(() {
+        p.joystick = v('joystick', 1);
+      });
+      campo(() {
+        p.sensibilidade = v<num>('sensibilidade', 1.2).toDouble();
+      });
+      campo(() {
+        p.vibrar = v('vibrar', true);
+      });
+      campo(() {
+        p.marcas = v('marcas', true);
+      });
+      campo(() {
+        p.som = v('som', true);
+      });
+      campo(() {
+        p.musica = v('musica', true);
+      });
+      campo(() {
+        p.idioma = v<String?>('idioma', null);
+      });
+      campo(() {
+        p.introVista = v('introVista', false);
+      });
     } catch (_) {
       return Progresso();
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/progresso.dart';
+import '../l10n/idioma.dart';
 import 'loja_stub.dart' if (dart.library.io) 'loja_lojas.dart' as impl;
 
 enum ResultadoCompra { ok, cancelada, pendente, erro, indisponivel }
@@ -14,7 +15,8 @@ enum Produto {
   const Produto(this.id, this.precoBase);
   final String id;
 
-  /// Preço mostrado enquanto a loja do celular não responde.
+  /// Preço mostrado enquanto a loja do celular não responde (só em
+  /// português: fora do Brasil o botão diz só "Comprar").
   final String precoBase;
 
   static Produto? porId(String id) {
@@ -42,7 +44,13 @@ abstract class ServicoLoja extends ChangeNotifier {
   bool get carregando => false;
 
   Future<void> iniciar();
-  String preco(Produto p) => p.precoBase;
+
+  /// O preço na moeda do jogador, ou nulo enquanto a loja não responde e o
+  /// jogo não está em português.
+  String? preco(Produto p) => Lingua.idioma == Idioma.pt ? p.precoBase : null;
+
+  /// "Restaurar compras" em andamento (o botão espera).
+  bool get restaurando => false;
   Future<ResultadoCompra> comprar(Produto p);
 
   /// Traz de volta as compras desta conta: quantas, ou nulo se a loja não
