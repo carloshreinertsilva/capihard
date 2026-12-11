@@ -59,3 +59,4 @@ app.*.map.json
 
 # Cena 3D da Capi (21 MB; refeita pelos scripts de tool/capi3d)
 /art/capi3d/
+docs/lancamento.md
