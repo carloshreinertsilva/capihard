@@ -97,6 +97,10 @@ class LojaDeTeste extends ServicoLoja {
   @override
   Future<void> iniciar() async {}
 
+  /// Uma loja que respondeu: sempre com preço, em qualquer idioma.
+  @override
+  String preco(Produto p) => p.precoBase;
+
   @override
   Future<ResultadoCompra> comprar(Produto p) async {
     conta.add(p.id);
