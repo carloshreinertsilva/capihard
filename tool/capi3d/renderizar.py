@@ -159,7 +159,10 @@ for col in bpy.data.collections:
         col.hide_render = col.name != 'acc_' + str(ACC)
 
 sc.render.fps = 30
-for nome, (acao, expr, (f0, f1, passo), vistas) in ANIMS.items():
+# O icone.py reaproveita o preparo acima (luzes, pelagem, acessório) e pula
+# as folhas.
+for nome, (acao, expr, (f0, f1, passo), vistas) in (
+        {} if __name__ != '__main__' else ANIMS).items():
     arm.animation_data.action = bpy.data.actions[acao]
     expressao(expr)
     for v in vistas:
