@@ -12,9 +12,8 @@ ServicoAnuncios? criarAdMob() =>
     (Platform.isAndroid || Platform.isIOS) && IdsAdMob.ligado ? AdMob() : null;
 
 /// Ids do AdMob. Em depuração (ou com --dart-define=ADMOB_TEST=true) usa os
-/// ids de teste do Google, que mostram "Test Ad". Os de verdade entram aqui
-/// quando o app for criado no AdMob; enquanto estiverem vazios, a versão de
-/// lançamento não mostra anúncio nenhum (e as ajudas saem de graça).
+/// ids de teste do Google, que mostram "Test Ad"; na versão de lançamento,
+/// os de verdade. Sem ids, não haveria anúncio nenhum (ajudas de graça).
 abstract final class IdsAdMob {
   static const _forcarTeste = bool.fromEnvironment('ADMOB_TEST');
   static bool get teste => kDebugMode || _forcarTeste;
@@ -27,10 +26,12 @@ abstract final class IdsAdMob {
   static const _testeRecompensadoIos = 'ca-app-pub-3940256099942544/1712485313';
   static const _testeIntervaloIos = 'ca-app-pub-3940256099942544/4411468910';
 
-  static const recompensadoAndroid = '';
-  static const intervaloAndroid = '';
-  static const recompensadoIos = '';
-  static const intervaloIos = '';
+  // Conta pub-2477171262502738; apps CapiHard ~2053073294 (Android) e
+  // ~8811274522 (iOS), criados em 10/12/2026.
+  static const recompensadoAndroid = 'ca-app-pub-2477171262502738/1982976444';
+  static const intervaloAndroid = 'ca-app-pub-2477171262502738/4592827910';
+  static const recompensadoIos = 'ca-app-pub-2477171262502738/9945226941';
+  static const intervaloIos = 'ca-app-pub-2477171262502738/7898803050';
 
   static bool get ligado =>
       teste ||
@@ -52,6 +53,11 @@ class AdMob extends ServicoAnuncios {
   static const _esperaVideo = Duration(seconds: 8);
 
   bool _pode = false, _iniciado = false, _privacidade = false;
+
+  /// A consulta do consentimento falhou (sem internet na hora, ou mensagem
+  /// não publicada no AdMob). Lição do Wisp: nesse caso o jogo segue com
+  /// anúncios não personalizados, em vez de ficar sem anúncio nenhum.
+  bool _consultaFalhou = false;
   RewardedAd? _rec;
   DateTime? _recEm;
   Completer<void>? _carregandoRec;
@@ -59,7 +65,8 @@ class AdMob extends ServicoAnuncios {
   DateTime? _intEm;
   bool _carregandoInt = false;
 
-  AdRequest get _pedido => AdRequest(nonPersonalizedAds: Platform.isIOS);
+  AdRequest get _pedido =>
+      AdRequest(nonPersonalizedAds: Platform.isIOS || _consultaFalhou);
 
   @override
   bool get temAnuncios => true;
@@ -77,6 +84,7 @@ class AdMob extends ServicoAnuncios {
         if (!feito.isCompleted) feito.complete();
       }),
       (_) {
+        _consultaFalhou = true;
         if (!feito.isCompleted) feito.complete();
       },
     );
@@ -89,7 +97,8 @@ class AdMob extends ServicoAnuncios {
         await ConsentInformation.instance
             .getPrivacyOptionsRequirementStatus() ==
         PrivacyOptionsRequirementStatus.required;
-    _pode = await ConsentInformation.instance.canRequestAds();
+    _pode =
+        await ConsentInformation.instance.canRequestAds() || _consultaFalhou;
     if (!_pode) return;
     if (!_iniciado) {
       _iniciado = true;
