@@ -29,11 +29,15 @@ abstract final class CapiArte {
 
   static ui.Image? imagem(Visual v) => _imagens[v];
 
+  /// O lago do menu, pintado em 3D como a Capi (assets/menu/lago.webp).
+  static ui.Image? lago;
+
   /// Altura do desenho em pixels lógicos, na escala 1.
   static const altura = 52.0;
 
   static Future<void> carregar() async {
     await Future.wait([
+      _imagem('assets/menu/lago.webp').then((i) => lago = i),
       for (final v in Visual.values)
         _imagem('assets/capi/menu_${v.name}.webp').then((i) {
           if (i != null) _imagens[v] = i;

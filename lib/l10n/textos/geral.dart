@@ -217,6 +217,8 @@ const Map<String, String> enGeral = {
   'Música': 'Music',
   'Comprar': 'Buy',
   'Comprar {n}': 'Buy {n}',
+  'Carregando': 'Loading',
+  'Ops! O jogo não conseguiu abrir.': 'Oops! The game couldn\'t open.',
 };
 
 const Map<String, String> esGeral = {
@@ -437,4 +439,6 @@ const Map<String, String> esGeral = {
   'Música': 'Música',
   'Comprar': 'Comprar',
   'Comprar {n}': 'Comprar {n}',
+  'Carregando': 'Cargando',
+  'Ops! O jogo não conseguiu abrir.': '¡Uy! El juego no pudo abrir.',
 };
