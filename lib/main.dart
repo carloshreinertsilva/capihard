@@ -15,6 +15,7 @@ import 'servicos/loja.dart';
 import 'servicos/musica/musica.dart';
 import 'servicos/musica/tocador.dart';
 import 'servicos/sons.dart';
+import 'telas/abertura.dart';
 import 'telas/comum.dart';
 import 'telas/tela_introducao.dart';
 import 'telas/telas_menu.dart';
@@ -23,20 +24,28 @@ import 'testes/ponte.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  final ponte = PonteDeTestes.instancia;
   if (kPonteDeTestes) {
     SemanticsBinding.instance.ensureSemantics();
     Sons.mudo = true;
   }
+  // A abertura já fala a língua do celular; a escolhida nos Ajustes vem
+  // com o progresso.
+  Lingua.atual.value = Idioma.doCelular(
+    WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+  );
+  runApp(const Inicio());
+}
+
+/// Carrega tudo o que o jogo precisa e o monta.
+Future<Jogo> _carregar() async {
+  final ponte = PonteDeTestes.instancia;
   final fases = Fases.deJson(await rootBundle.loadString('assets/fases.json'));
   final armazem = await Armazem.abrir();
   final progresso = armazem.ler();
   await Future.wait([CapiArte.carregar(), Capi3D.carregar(progresso.visual)]);
-  final celular =
-      WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-  Lingua.atual.value = progresso.idioma == null
-      ? Idioma.doCelular(celular)
-      : Idioma.porCodigo(progresso.idioma!);
+  if (progresso.idioma != null) {
+    Lingua.atual.value = Idioma.porCodigo(progresso.idioma!);
+  }
   tituloVoltar = () => tr('Voltar');
 
   final anuncios = kPonteDeTestes
@@ -56,11 +65,96 @@ Future<void> main() async {
         : (ServicoLoja.lojas(p, salvar) ?? SemLoja(p, salvar)),
   );
   if (kPonteDeTestes) _ligarPonte(ponte, jogo);
-  runApp(AppCapiHard(jogo: jogo));
-  jogo.musica.tocar(Trilha.menu);
-  if (!kIsWeb) {
-    jogo.anuncios.iniciar();
-    jogo.loja.iniciar();
+  return jogo;
+}
+
+/// A abertura com a barra de carregamento e, quando o jogo carregou, o
+/// jogo.
+class Inicio extends StatefulWidget {
+  const Inicio({super.key});
+  @override
+  State<Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<Inicio> {
+  /// Tempo mínimo da abertura, para a barra não piscar (os testes do
+  /// navegador não esperam).
+  static const _minimo = Duration(milliseconds: 1400);
+
+  final _pronto = ValueNotifier(false);
+  Jogo? _jogo;
+  var _erro = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _abrir();
+  }
+
+  Future<void> _abrir() async {
+    setState(() => _erro = false);
+    _pronto.value = false;
+    final relogio = Stopwatch()..start();
+    final Jogo jogo;
+    try {
+      jogo = await _carregar();
+    } catch (e, pilha) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: e, stack: pilha, library: 'abertura'),
+      );
+      if (mounted) setState(() => _erro = true);
+      return;
+    }
+    if (!kPonteDeTestes) {
+      final falta = _minimo - relogio.elapsed;
+      if (falta > Duration.zero) await Future<void>.delayed(falta);
+      _pronto.value = true;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    if (!mounted) return;
+    setState(() => _jogo = jogo);
+    jogo.musica.tocar(Trilha.menu);
+    if (!kIsWeb) {
+      jogo.anuncios.iniciar();
+      jogo.loja.iniciar();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pronto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final jogo = _jogo;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Cores.fundo,
+        child: AnimatedSwitcher(
+          // A abertura some antes de o menu aparecer (a pintura do lago fica
+          // em lugares diferentes nas duas telas).
+          duration: const Duration(milliseconds: 500),
+          transitionBuilder: (filho, anim) => FadeTransition(
+            opacity: CurvedAnimation(
+              parent: anim,
+              curve: const Interval(.5, 1),
+            ),
+            child: filho,
+          ),
+          child: jogo == null
+              ? Abertura(
+                  key: const ValueKey('abertura'),
+                  erro: _erro,
+                  aoTentarDeNovo: _abrir,
+                  pronto: _pronto,
+                )
+              : AppCapiHard(key: const ValueKey('jogo'), jogo: jogo),
+        ),
+      ),
+    );
   }
 }
 

@@ -50,10 +50,24 @@ class _TelaInicioState extends State<TelaInicio>
   late final Ticker _t;
   final _tempo = ValueNotifier<double>(0);
 
+  /// O espaço livre entre o nome e os botões, onde fica a Capi.
+  final _palco = GlobalKey();
+  Rect? _rect;
+
+  void _medir() {
+    final rb = _palco.currentContext?.findRenderObject() as RenderBox?;
+    if (rb != null && rb.hasSize && rb.attached) {
+      _rect = rb.localToGlobal(Offset.zero) & rb.size;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    _t = createTicker((d) => _tempo.value = d.inMicroseconds / 1e6)..start();
+    _t = createTicker((d) {
+      _medir();
+      _tempo.value = d.inMicroseconds / 1e6;
+    })..start();
     widget.jogo.addListener(_mudou);
     if (widget.jogo.reabrirAjustes) {
       widget.jogo.reabrirAjustes = false;
@@ -93,7 +107,9 @@ class _TelaInicioState extends State<TelaInicio>
         children: [
           Positioned.fill(
             child: ExcludeSemantics(
-              child: CustomPaint(painter: _Cena(_tempo, pr.visual)),
+              child: CustomPaint(
+                painter: _Cena(_tempo, pr.visual, () => _rect),
+              ),
             ),
           ),
           SafeArea(
@@ -118,12 +134,23 @@ class _TelaInicioState extends State<TelaInicio>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      texto(
-                        tr('o jogo mais injusto do brejo'),
-                        tamanho: 17,
-                        opacidade: .85,
+                      // numa faixa escura, para se ler sobre as taboas
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Cores.fundo.withValues(alpha: .6),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: texto(
+                          tr('o jogo mais injusto do brejo'),
+                          tamanho: 17,
+                          peso: FontWeight.w500,
+                        ),
                       ),
-                      const Spacer(),
+                      Expanded(child: SizedBox.expand(key: _palco)),
                       Botao(
                         tr('Jogar'),
                         sub: sub,
@@ -221,12 +248,13 @@ class _TelaInicioState extends State<TelaInicio>
 }
 
 class _Cena extends CustomPainter {
-  _Cena(this.t, this.visual) : super(repaint: t);
+  _Cena(this.t, this.visual, this.palco) : super(repaint: t);
   final ValueNotifier<double> t;
   final Visual visual;
+  final Rect? Function() palco;
   @override
   void paint(Canvas c, Size s) =>
-      PinturaMenu(t.value, visual: visual).paint(c, s);
+      PinturaMenu(t.value, visual: visual, palco: palco()).paint(c, s);
   @override
   bool shouldRepaint(covariant _Cena old) => old.visual != visual;
 }
