@@ -53,6 +53,8 @@ void desenharCapi(
   Humor humor = Humor.jogo,
   Rumo rumo = Rumo.baixo,
   bool andando = false,
+  bool nadando = false,
+  double tempo = 0,
 }) {
   if (humor == Humor.menu) {
     final arte = CapiArte.imagem(visual);
@@ -78,17 +80,32 @@ void desenharCapi(
     final q = Capi3D.quadro(visual, humor, rumo, andando);
     if (q != null) {
       final l = Capi3D.lado * escala, cen = Capi3D.centro;
+      // Na água a Capi nada: boia de leve, com as patas e a barriga
+      // debaixo d'água; no chão ela "pisa" no brejo e faz sombra.
+      final linha = 5 * escala;
       c.save();
-      c.translate(x, y);
-      // sombra no chão: a Capi "pisa" no brejo
-      c.drawOval(
-        Rect.fromCenter(
-          center: Offset(0, 11 * escala),
-          width: 26 * escala,
-          height: 9 * escala,
-        ),
-        _p(Colors.black.withValues(alpha: .22 * alfa)),
-      );
+      c.translate(x, y + (nadando ? math.sin(tempo * 4) * 1.1 * escala : 0));
+      if (nadando) {
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(0, linha + 1.5 * escala),
+            width: 30 * escala,
+            height: 12 * escala,
+          ),
+          _p(const Color(0xFF2E8F86).withValues(alpha: .55 * alfa)),
+        );
+      } else {
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(0, 11 * escala),
+            width: 26 * escala,
+            height: 9 * escala,
+          ),
+          _p(Colors.black.withValues(alpha: .22 * alfa)),
+        );
+      }
+      c.save();
+      if (nadando) c.clipRect(Rect.fromLTRB(-l, -l, l, linha));
       // de lado, a folha olha para a esquerda
       if (rumo == Rumo.lado && f > 0 && humor != Humor.vitoria) {
         c.scale(-1, 1);
@@ -101,6 +118,8 @@ void desenharCapi(
           ..filterQuality = FilterQuality.medium
           ..color = Color.fromRGBO(0, 0, 0, alfa),
       );
+      c.restore();
+      if (nadando) _marola(c, linha, escala, tempo, alfa);
       c.restore();
       return;
     }
@@ -191,6 +210,34 @@ void desenharCapi(
     );
   }
   c.restore();
+}
+
+/// A marola em volta da Capi que nada: a borda da água no corpo e um anel
+/// que se abre e some.
+void _marola(Canvas c, double linha, double e, double t, double alfa) {
+  final borda = Rect.fromCenter(
+    center: Offset(0, linha),
+    width: 30 * e,
+    height: 9 * e,
+  );
+  c.drawArc(
+    borda,
+    0,
+    math.pi,
+    false,
+    _traco(Colors.white.withValues(alpha: .75 * alfa), 1.8 * e),
+  );
+  for (var i = 0; i < 2; i++) {
+    final k = (t * .9 + i * .5) % 1;
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(0, linha + 1 * e),
+        width: (30 + 22 * k) * e,
+        height: (9 + 7 * k) * e,
+      ),
+      _traco(Colors.white.withValues(alpha: .45 * (1 - k) * alfa), 1.4 * e),
+    );
+  }
 }
 
 void desenharEspinho(
@@ -386,6 +433,8 @@ class PinturaFase extends CustomPainter {
           alfa: .42,
           rumo: p.rumoFantasma,
           andando: true,
+          nadando: _naAgua(f.em(g.$1, g.$2)),
+          tempo: t,
         );
       }
     }
@@ -419,6 +468,8 @@ class PinturaFase extends CustomPainter {
             : (p.mortes >= 8 ? Humor.morte : Humor.jogo),
         rumo: p.rumo,
         andando: p.andando,
+        nadando: _naAgua(f.em(p.x, p.y)),
+        tempo: t,
       );
     }
     for (final q in particulas) {
@@ -429,6 +480,11 @@ class PinturaFase extends CustomPainter {
     }
     c.restore();
   }
+
+  /// Casa de água (largada, chegada, ponto de salvar e correnteza): ali a
+  /// Capi nada.
+  static bool _naAgua(String casa) =>
+      casa == 'S' || casa == 'E' || casa == 'C' || correnteza(casa) != null;
 
   void _correnteza(
     Canvas c,
@@ -564,77 +620,159 @@ class Particula {
   }
 }
 
-/// A cena do menu: a capivara boia numa ilhota cercada de espinhos.
+/// A cena do menu: o lago pintado em 3D (assets/menu/lago.webp) e a Capi na
+/// vitória-régia do meio, que fica no [palco] (o espaço livre entre o nome e
+/// os botões).
 class PinturaMenu extends CustomPainter {
-  PinturaMenu(this.t, {required this.visual, super.repaint});
+  PinturaMenu(this.t, {required this.visual, this.palco, super.repaint});
   final double t;
   final Visual visual;
+  final Rect? palco;
+
+  /// Centro da vitória-régia e o seu tamanho, em frações da largura (x, l,
+  /// a) e da altura (y) da pintura.
+  static const _folhaX = .502, _folhaY = .556;
+  static const _folhaL = .513, _folhaA = .318;
+
+  /// A água de cima e de baixo da pintura, para completar a tela quando a
+  /// pintura desce ou sobe para a folha caber no palco.
+  static const _aguaCima = Color(0xFF15383D), _aguaBaixo = Color(0xFF13343E);
 
   @override
   void paint(Canvas c, Size size) {
-    const g = 36.0;
-    for (var y = 0.0; y < size.height + g; y += g) {
-      for (var x = 0.0; x < size.width + g; x += g) {
-        c.drawRect(
-          Rect.fromLTWH(x, y, g, g),
-          _p(
-            ((x / g + y / g) % 2) == 1 ? const Color(0xFF123F3E) : Cores.fundo,
-          ),
+    final img = CapiArte.lago;
+    final pal =
+        palco ??
+        Rect.fromLTWH(0, size.height * .3, size.width, size.height * .4);
+    final iw = img?.width.toDouble() ?? 1080,
+        ih = img?.height.toDouble() ?? 1920;
+    // A pintura cobre a altura; em tela larga (tablet) os lados são a
+    // própria pintura espelhada, para a Capi não ficar enorme.
+    final s = size.height / ih;
+    final larg = iw * s;
+    final folhaL = _folhaL * larg, folhaA = _folhaA * larg;
+    // A Capi (de pé na folha) mede ~60% da folha; o par Capi + folha fica
+    // no meio do palco, mas a folha nunca sai muito da tela.
+    final capiA = folhaL * .68;
+    final alvo = pal.center.dy + (capiA - folhaA / 2) / 2;
+    final topo = alvo - _folhaY * ih * s;
+    final esq = size.width / 2 - _folhaX * larg;
+    final cima = Rect.fromLTWH(0, 0, size.width, math.max(0, topo + 2));
+    final baixo = Rect.fromLTRB(0, topo + ih * s - 2, size.width, size.height);
+    c.drawRect(cima, _p(_aguaCima));
+    if (baixo.height > 0) c.drawRect(baixo, _p(_aguaBaixo));
+    if (img != null) {
+      final tinta = Paint()..filterQuality = FilterQuality.medium;
+      final origem = Rect.fromLTWH(0, 0, iw, ih);
+      c.drawImageRect(
+        img,
+        origem,
+        Rect.fromLTWH(esq, topo, larg, ih * s),
+        tinta,
+      );
+      if (esq > 0) {
+        final x = esq;
+        c.save();
+        c.translate(x, 0);
+        c.scale(-1, 1);
+        c.drawImageRect(
+          img,
+          origem,
+          Rect.fromLTWH(0, topo, larg, ih * s),
+          tinta,
         );
+        c.restore();
       }
-    }
-    for (var y = 0.0; y < size.height; y += 72) {
-      for (var x = -40.0; x < size.width; x += 96) {
-        _ondas(
-          c,
-          x + ((y / 72) % 2) * 48,
-          y,
-          math.sin(t * 1.5 + x * .05 + y) * 4,
-          alfa: .12,
+      if (esq + larg < size.width) {
+        final x = esq + larg;
+        c.save();
+        c.translate(x, 0);
+        c.scale(-1, 1);
+        c.drawImageRect(
+          img,
+          origem,
+          Rect.fromLTWH(-larg, topo, larg, ih * s),
+          tinta,
         );
+        c.restore();
       }
+    } else {
+      c.drawRect(Offset.zero & size, _p(Cores.fundo));
     }
-    final s = math.min(size.width / 360, size.height / 640) * 1.15;
-    c.save();
-    c.translate(size.width / 2, size.height * .47);
-    c.scale(s);
+    final centro = Offset(size.width / 2, alvo);
+    // marolas que saem da folha
+    for (var i = 0; i < 3; i++) {
+      final k = (t * .28 + i / 3) % 1;
+      c.drawOval(
+        Rect.fromCenter(
+          center: centro.translate(0, folhaA * .04),
+          width: folhaL * (1.02 + k * .5),
+          height: folhaA * (1.02 + k * .5),
+        ),
+        _traco(
+          Colors.white.withValues(alpha: .22 * (1 - k)),
+          1.5 + 1.5 * (1 - k),
+        ),
+      );
+    }
+    // brilhos na água
+    for (var i = 0; i < 7; i++) {
+      final ph = (t * .5 + i * .37) % 1;
+      final px = (i * 0.618 + .07) % 1 * size.width;
+      final py = topo + ih * s * (.28 + (i * .113) % .5);
+      c.drawLine(
+        Offset(px - 6, py),
+        Offset(px + 6, py),
+        _traco(Colors.white.withValues(alpha: .35 * math.sin(ph * math.pi)), 2),
+      );
+    }
+    // a Capi, de pé na folha, boiando junto com ela
+    final balanco = math.sin(t * 1.6);
+    final pe = centro.dy + folhaA * .1 + balanco * folhaA * .015;
     c.drawOval(
-      Rect.fromCenter(center: const Offset(0, 8), width: 156, height: 112),
-      _p(Colors.black.withValues(alpha: .25)),
+      Rect.fromCenter(
+        center: Offset(centro.dx, pe),
+        width: capiA * .62,
+        height: capiA * .14,
+      ),
+      _p(Colors.black.withValues(alpha: .22)),
     );
-    c.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 160, height: 112),
-      _p(Cores.agua),
-    );
-    c.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 88, height: 60),
-      _p(Cores.areia),
-    );
-    desenharLaranja(c, -30, -6 + math.sin(t * 3) * 1.5);
-    desenharLaranja(c, 32, 8 + math.sin(t * 3 + 1) * 1.5);
     desenharCapi(
       c,
-      0,
-      math.sin(t * 2) * 2,
-      math.sin(t * 2) * .8,
+      centro.dx,
+      pe - capiA * .47,
+      balanco * .8,
       math.sin(t * .4) > 0 ? 1 : -1,
-      escala: 2.2,
+      escala: capiA / CapiArte.altura,
       visual: visual,
       humor: Humor.menu,
     );
-    for (var i = 0; i < 5; i++) {
-      final a = t * .9 + i * kTau / 5, r = 118 + math.sin(t * 1.3 + i) * 10;
-      desenharEspinho(
-        c,
-        math.cos(a) * r,
-        math.sin(a) * r * .72,
-        t * 3 + i,
-        escala: 1.3,
-      );
-    }
-    final ga = -t * .6;
-    desenharJacare(c, math.cos(ga) * 170, math.sin(ga) * 120, 0, 0, t * 1.5);
-    c.restore();
+    // sombra em cima e embaixo, para o nome e os botões se lerem bem
+    c.drawRect(
+      Rect.fromLTWH(0, 0, size.width, pal.top + 40),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Cores.fundo.withValues(alpha: .55),
+            Cores.fundo.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, pal.top + 40)),
+    );
+    final rodape = Rect.fromLTRB(0, pal.bottom - 30, size.width, size.height);
+    c.drawRect(
+      rodape,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Cores.fundo.withValues(alpha: 0),
+            Cores.fundo.withValues(alpha: .7),
+          ],
+        ).createShader(rodape),
+    );
   }
 
   @override

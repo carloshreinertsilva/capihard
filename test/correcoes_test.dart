@@ -126,6 +126,10 @@ void main() {
       m.dispose();
     });
 
+    test('o lago do menu e da abertura existe nos assets', () {
+      expect(File('assets/menu/lago.webp').existsSync(), isTrue);
+    });
+
     test('as faixas existem nos assets', () {
       for (final t in Trilha.values) {
         expect(
