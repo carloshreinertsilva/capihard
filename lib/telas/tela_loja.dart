@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import '../servicos/loja.dart';
 import '../testes/ponte.dart';
 import 'comum.dart';
@@ -78,6 +79,7 @@ class _TelaLojaState extends State<TelaLoja> with TelaComNome {
   Future<void> _comprar(Produto p) async {
     setState(() => _comprando = p);
     final r = await loja.comprar(p);
+    Estatisticas.evento('compra', {'produto': p.name, 'resultado': r.name});
     if (!mounted) return;
     setState(() => _comprando = null);
     final msg = switch (r) {

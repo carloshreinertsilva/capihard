@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O app "com.capihard.app" do projeto CapiHard no Firebase: os mesmos
+     valores de lib/servicos/firebase_config.dart. O Analytics do Android lê
+     daqui ao abrir, antes do Dart; sem o google_app_id ele se desliga. São
+     identificadores, não segredos. -->
+<resources>
+    <string name="google_app_id" translatable="false">1:420251090701:android:d208e1c845a4b99632fa44</string>
+    <string name="gcm_defaultSenderId" translatable="false">420251090701</string>
+    <string name="project_id" translatable="false">capihard-2b1aa</string>
+    <string name="google_api_key" translatable="false">AIzaSyD9MEkbcVvEb9jO1gnEx-IANXPkfVulBU8</string>
+</resources>

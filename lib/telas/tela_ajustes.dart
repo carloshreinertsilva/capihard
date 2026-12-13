@@ -5,6 +5,7 @@ import '../core/progresso.dart';
 import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import 'comum.dart';
 import 'mais_jogos.dart';
 import 'tela_introducao.dart';
@@ -163,6 +164,20 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
           idiomaAtual,
           (v) => _mudar(() => jogo.mudarIdioma(v == 'auto' ? null : v)),
         ),
+        if (Estatisticas.existe) ...[
+          _rotulo(tr('Estatísticas de uso')),
+          _simNao(
+            tr('Estatísticas de uso'),
+            pr.estatisticas,
+            (v) => _mudar(() => jogo.mudarEstatisticas(v)),
+          ),
+          const SizedBox(height: 4),
+          texto(
+            tr('Anônimas: ajudam a achar as fases em que as pessoas travam.'),
+            tamanho: 13,
+            opacidade: .7,
+          ),
+        ],
         _rotulo(tr('Anúncios')),
         texto(jogo.situacaoAnuncios(), tamanho: 14, opacidade: .8),
         if (jogo.anuncios.privacidadeNecessaria) ...[
@@ -283,6 +298,9 @@ class _TelaPrivacidadeState extends State<TelaPrivacidade> with TelaComNome {
         ),
         tr(
           'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. O AdMob pode coletar dados do aparelho para mostrar e medir os anúncios, conforme a política do Google.',
+        ),
+        tr(
+          'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.',
         ),
         tr(
           'As compras passam pela Google Play ou pela App Store; nós não recebemos os dados do seu pagamento.',

@@ -11,6 +11,7 @@ import 'jogo/pintura.dart';
 import 'l10n/idioma.dart';
 import 'servicos/anuncios.dart';
 import 'servicos/armazem.dart';
+import 'servicos/estatisticas.dart';
 import 'servicos/loja.dart';
 import 'servicos/musica/musica.dart';
 import 'servicos/musica/tocador.dart';
@@ -113,6 +114,14 @@ class _InicioState extends State<Inicio> {
     }
     if (!mounted) return;
     setState(() => _jogo = jogo);
+    if (kPonteDeTestes) {
+      Estatisticas.iniciar(
+        ligada: jogo.progresso.estatisticas,
+        criar: () async => _estatisticasDeTeste,
+      );
+    } else {
+      Estatisticas.iniciar(ligada: jogo.progresso.estatisticas);
+    }
     jogo.musica.tocar(Trilha.menu);
     if (!kIsWeb) {
       jogo.anuncios.iniciar();
@@ -160,6 +169,8 @@ class _InicioState extends State<Inicio> {
 
 Map<String, Object? Function(Object?)> _comandosGerais = {};
 
+final _estatisticasDeTeste = EstatisticasDeTeste();
+
 void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
   var adiantar = Duration.zero;
   jogo.relogio = () => DateTime.now().add(adiantar);
@@ -181,6 +192,8 @@ void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
     'idioma': Lingua.idioma.name,
     'contaDaLoja': loja.conta.toList(),
     'links': links,
+    'estatisticasLigadas': _estatisticasDeTeste.ligada,
+    'eventos': _estatisticasDeTeste.eventos,
   };
   ponte.instalar();
   // Comandos que valem em qualquer tela (as telas acrescentam os seus).

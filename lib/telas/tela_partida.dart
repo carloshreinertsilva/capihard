@@ -12,6 +12,7 @@ import '../core/regras.dart';
 import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import '../servicos/sons.dart';
 import '../testes/ponte.dart';
 import 'comum.dart';
@@ -112,6 +113,7 @@ class _TelaPartidaState extends State<TelaPartida>
 
   @override
   void dispose() {
+    _contarFim('saiu');
     WidgetsBinding.instance.removeObserver(this);
     jogo.musica.sairDaPartida();
     _ticker.dispose();
@@ -134,8 +136,28 @@ class _TelaPartidaState extends State<TelaPartida>
     }
   }
 
+  /// Uma fase começou e ainda não contou como terminou.
+  bool _contando = false;
+
+  /// Estatísticas: como a fase terminou (venceu, pulou, recomecou, saiu).
+  void _contarFim(String como) {
+    if (!_contando) return;
+    _contando = false;
+    Estatisticas.evento('level_end', {
+      'level': indice + 1,
+      'success': como == 'venceu',
+      'fim': como,
+      'ajuda': p.ajudada,
+      'mortes': p.mortes,
+      'seconds': DateTime.now().difference(_inicio).inSeconds,
+    });
+  }
+
   void _carregar(int k) {
+    _contarFim('recomecou');
     indice = k;
+    _contando = true;
+    Estatisticas.evento('level_start', {'level': k + 1});
     p = Partida(jogo.fases.fases[k]);
     final f = p.fase;
     if (f.numero == 0 || jogo.rodadaMundo != f.mundo) {
@@ -279,6 +301,10 @@ class _TelaPartidaState extends State<TelaPartida>
     final a = ajudaLiberadaAgora(p);
     if (a != null) {
       jogo.sons.tocar(Som.ajuda);
+      Estatisticas.evento('ajuda_oferta', {
+        'ajuda': a.name,
+        'level': indice + 1,
+      });
       _avisar(tr('Ajuda liberada'), _nomeAjuda(a), 1300);
       _pulsoAjuda++;
     }
@@ -286,6 +312,7 @@ class _TelaPartidaState extends State<TelaPartida>
   }
 
   void _venceu() {
+    _contarFim('venceu');
     final seg = DateTime.now().difference(_inicio).inMilliseconds / 1000;
     jogo.rodada[fase.numero] = ResumoFase(
       p.mortes,
@@ -381,6 +408,7 @@ class _TelaPartidaState extends State<TelaPartida>
   Future<void> _aplicarAjuda(Ajuda a) async {
     final ok = await jogo.pagarAjuda(context, _nomeAjuda(a));
     if (!mounted || !ok) return;
+    Estatisticas.evento('ajuda_uso', {'ajuda': a.name, 'level': indice + 1});
     switch (a) {
       case Ajuda.fantasma:
         p.ligarFantasma();
@@ -399,6 +427,7 @@ class _TelaPartidaState extends State<TelaPartida>
         _continuar();
         _avisar(tr('Lentidão'), tr('por 3 tentativas'), 1300);
       case Ajuda.pular:
+        _contarFim('pulou');
         jogo.progresso.puladas.add(indice);
         await jogo.salvar();
         setState(() => _carregar(indice + 1));

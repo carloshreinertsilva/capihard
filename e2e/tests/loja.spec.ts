@@ -19,7 +19,12 @@ test('loja: comprar "Sem anúncios" e "Capi Pro"', async ({ page }) => {
   // Ajustes contam a situação dos anúncios.
   await tocar(page, 'Voltar');
   await tocar(page, 'Ajustes');
-  await expect(page.getByText('Capi Pro: sem anúncios e ajudas à vontade.')).toBeVisible();
+  // Nas telas pequenas a linha fica abaixo da dobra: rola até ela.
+  const situacao = page.getByText('Capi Pro: sem anúncios e ajudas à vontade.');
+  await expect(async () => {
+    if (!(await situacao.isVisible())) await page.mouse.wheel(0, 250);
+    await expect(situacao).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 30000 });
 });
 
 test('restaurar compras: na Loja e nos Ajustes, com o resultado por cima', async ({ page }) => {

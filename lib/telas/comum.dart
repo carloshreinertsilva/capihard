@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../jogo/pintura.dart';
+import '../servicos/estatisticas.dart';
 import '../testes/ponte.dart';
 
 const kEstiloBase = TextStyle(fontFamily: 'Fredoka', color: Cores.tinta);
@@ -263,6 +264,10 @@ mixin TelaComNome<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     PonteDeTestes.instancia.tela = nomeDaTela;
+    // A partida conta com level_start.
+    if (nomeDaTela != 'partida') {
+      Estatisticas.evento('screen_open', {'screen': nomeDaTela});
+    }
   }
 
   /// Chamado quando a tela volta para a frente (depois de um pop).

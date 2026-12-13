@@ -232,6 +232,10 @@ const Map<String, String> enGeral = {
   'Agora não': 'Not now',
   'Não foi possível abrir o link.': 'The link couldn\'t be opened.',
   'Fechar': 'Close',
+  'Estatísticas de uso': 'Usage statistics',
+  'Anônimas: ajudam a achar as fases em que as pessoas travam.':
+      'Anonymous: they help us find the levels where people get stuck.',
+  'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.': 'Google Firebase Analytics records anonymously how the game is used (levels, deaths, helps, screens opened, device model and country), so we know what to improve. It isn\'t used to personalize ads. You can turn it off in Settings → Usage statistics.',
 };
 
 const Map<String, String> esGeral = {
@@ -468,4 +472,8 @@ const Map<String, String> esGeral = {
   'Agora não': 'Ahora no',
   'Não foi possível abrir o link.': 'No se pudo abrir el enlace.',
   'Fechar': 'Cerrar',
+  'Estatísticas de uso': 'Estadísticas de uso',
+  'Anônimas: ajudam a achar as fases em que as pessoas travam.':
+      'Anónimas: ayudan a encontrar los niveles donde la gente se atasca.',
+  'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.': 'Google Firebase Analytics registra de forma anónima cómo se usa el juego (niveles, muertes, ayudas, pantallas abiertas, modelo del dispositivo y país), para saber qué mejorar. No sirve para personalizar anuncios. Puedes desactivarlo en Ajustes → Estadísticas de uso.',
 };
