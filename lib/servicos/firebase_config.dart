@@ -6,19 +6,19 @@ import 'package:flutter/foundation.dart';
 /// `GoogleService-Info.plist` (iOS). São identificadores, não segredos: vão
 /// dentro de qualquer app publicado. Vazios, o Firebase fica desligado.
 abstract final class FirebaseConfig {
-  static const _numero = '';
-  static const _projeto = '';
+  static const _numero = '420251090701';
+  static const _projeto = 'capihard-2b1aa';
 
   static const android = FirebaseOptions(
-    apiKey: '',
-    appId: '',
+    apiKey: 'AIzaSyD9MEkbcVvEb9jO1gnEx-IANXPkfVulBU8',
+    appId: '1:420251090701:android:d208e1c845a4b99632fa44',
     messagingSenderId: _numero,
     projectId: _projeto,
   );
 
   static const ios = FirebaseOptions(
-    apiKey: '',
-    appId: '',
+    apiKey: 'AIzaSyArvVrMijVlf0TuzpFHoiBqT80I-lpzDhE',
+    appId: '1:420251090701:ios:03e518b6277a436b32fa44',
     messagingSenderId: _numero,
     projectId: _projeto,
     iosBundleId: 'com.capihard.app',
