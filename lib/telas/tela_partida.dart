@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../core/fases.dart';
+import '../core/mais_jogos.dart';
 import '../core/motor.dart';
 import '../core/regras.dart';
 import '../jogo/jogo.dart';
@@ -14,6 +15,7 @@ import '../l10n/idioma.dart';
 import '../servicos/sons.dart';
 import '../testes/ponte.dart';
 import 'comum.dart';
+import 'mais_jogos.dart';
 import 'tela_fim_do_mundo.dart';
 import 'telas_menu.dart';
 
@@ -45,6 +47,10 @@ class _TelaPartidaState extends State<TelaPartida>
   double _tremor = 0;
   _Camada _camada = _Camada.nenhuma;
   double _esperaVitoria = 0;
+
+  /// O jogo do convite nesta vitória, e se ele ainda está na tela.
+  JogoCapi? _convite;
+  bool _conviteAberto = false;
   DateTime _inicio = DateTime.now();
   int _pulsoAjuda = 0;
 
@@ -140,6 +146,7 @@ class _TelaPartidaState extends State<TelaPartida>
     jogo.progresso.ultima = k;
     jogo.salvar();
     _camada = _Camada.nenhuma;
+    _convite = null;
     _esperaVitoria = 0;
     _inicio = DateTime.now();
     _particulas.clear();
@@ -206,7 +213,14 @@ class _TelaPartidaState extends State<TelaPartida>
     }
     if (p.vencida) {
       _esperaVitoria -= dt;
-      if (_esperaVitoria <= 0) setState(() => _camada = _Camada.vitoria);
+      if (_esperaVitoria <= 0) {
+        setState(() {
+          _camada = _Camada.vitoria;
+          // Depois do chefe vem o mundo vencido, que já tem o seu anúncio.
+          _convite = fase.chefe ? null : jogo.convidar(p.mortes);
+          _conviteAberto = _convite != null;
+        });
+      }
       _redesenho.value++;
       return;
     }
@@ -406,7 +420,8 @@ class _TelaPartidaState extends State<TelaPartida>
       return;
     }
     final mortes = p.mortes;
-    await jogo.talvezIntervalo(context, mortes);
+    // Quem viu o convite não vê também o anúncio nesta vitória.
+    if (_convite == null) await jogo.talvezIntervalo(context, mortes);
     if (!mounted) return;
     voltouParaFrente();
     setState(() => _carregar(indice + 1));
@@ -433,6 +448,9 @@ class _TelaPartidaState extends State<TelaPartida>
       'boiaPos': fase.boia == null ? null : [fase.boia!.$1, fase.boia!.$2],
       'vencida': p.vencida,
       'camada': _camada.name,
+      'convite': _conviteAberto && _camada == _Camada.vitoria
+          ? _convite?.name
+          : null,
       'botaoAjuda': mostrarBotaoAjuda(p),
       'joystick': [jx, jy],
       'escala': _escala,
@@ -850,6 +868,14 @@ class _TelaPartidaState extends State<TelaPartida>
         tr('Escolher fase'),
         aoTocar: () => irParaFases(context, jogo, fase.mundo),
       ),
+      if (_convite case final outro? when _conviteAberto) ...[
+        const SizedBox(height: 16),
+        CartaoConvite(
+          jogo: jogo,
+          outro: outro,
+          aoFechar: () => setState(() => _conviteAberto = false),
+        ),
+      ],
     ]);
   }
 }

@@ -219,6 +219,19 @@ const Map<String, String> enGeral = {
   'Comprar {n}': 'Buy {n}',
   'Carregando': 'Loading',
   'Ops! O jogo não conseguiu abrir.': 'Oops! The game couldn\'t open.',
+  'Mais jogos': 'More games',
+  'Já conhece nossos outros jogos?': 'Have you met our other games?',
+  'Encaixe blocos, faça combos e desafie os amigos':
+      'Fit blocks, make combos and challenge your friends',
+  'Ache as capivaras usando só a lógica': 'Find the capybaras using only logic',
+  'Uma lagoa nova por dia, igual para todo mundo':
+      'A new lagoon every day, the same for everyone',
+  'Siga o Capi': 'Follow Capi',
+  'Baixar': 'Get',
+  'Conhecer': 'Check it out',
+  'Agora não': 'Not now',
+  'Não foi possível abrir o link.': 'The link couldn\'t be opened.',
+  'Fechar': 'Close',
 };
 
 const Map<String, String> esGeral = {
@@ -441,4 +454,18 @@ const Map<String, String> esGeral = {
   'Comprar {n}': 'Comprar {n}',
   'Carregando': 'Cargando',
   'Ops! O jogo não conseguiu abrir.': '¡Uy! El juego no pudo abrir.',
+  'Mais jogos': 'Más juegos',
+  'Já conhece nossos outros jogos?': '¿Ya conoces nuestros otros juegos?',
+  'Encaixe blocos, faça combos e desafie os amigos':
+      'Encaja bloques, haz combos y desafía a tus amigos',
+  'Ache as capivaras usando só a lógica':
+      'Encuentra las capibaras usando solo la lógica',
+  'Uma lagoa nova por dia, igual para todo mundo':
+      'Una laguna nueva cada día, igual para todos',
+  'Siga o Capi': 'Sigue a Capi',
+  'Baixar': 'Descargar',
+  'Conhecer': 'Conocer',
+  'Agora não': 'Ahora no',
+  'Não foi possível abrir o link.': 'No se pudo abrir el enlace.',
+  'Fechar': 'Cerrar',
 };

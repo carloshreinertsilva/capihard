@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/fases.dart';
+import '../core/mais_jogos.dart';
 import '../core/progresso.dart';
 import '../core/regras.dart';
 import '../l10n/idioma.dart';
@@ -26,6 +29,7 @@ class Jogo extends ChangeNotifier {
        sons = Sons(ligado: progresso.som),
        musica = musica ?? Musica(ligada: progresso.musica) {
     this.loja = loja(progresso, salvar)..addListener(notifyListeners);
+    if (progresso.primeiroDia.isEmpty) progresso.primeiroDia = hoje;
   }
 
   final Fases fases;
@@ -134,6 +138,51 @@ class Jogo extends ChangeNotifier {
       'Um intervalo a cada {n} fases vencidas, nunca depois de uma morte. Assistir a um anúncio de ajuda adia o próximo.',
       {'n': regras.aCada},
     );
+  }
+
+  // ---------- os outros jogos do Capi ----------
+
+  /// No iPhone só aparecem jogos da App Store, sem link nem menção à Play.
+  bool iphone = defaultTargetPlatform == TargetPlatform.iOS;
+
+  List<JogoCapi> get outrosJogos => JogoCapi.naLoja(iphone: iphone);
+
+  /// Abre um link fora do jogo (os testes do navegador só anotam).
+  Future<bool> Function(Uri) abrirLink = _abrirFora;
+
+  static Future<bool> _abrirFora(Uri link) async {
+    try {
+      return await launchUrl(link, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// O convite para outro jogo nesta vitória, ou nulo. Nunca junto com um
+  /// anúncio: nem o intervalo que viria ao tocar em "Próxima", nem um que
+  /// acabou de passar. Quem chama mostra o convite, que já conta como o do
+  /// dia.
+  JogoCapi? convidar(int mortesNaFase) {
+    if (podeIntervalo(mortesNaFase)) return null;
+    final desde = relogio().millisecondsSinceEpoch - progresso.ultimoAnuncio;
+    if (desde < const Duration(minutes: 2).inMilliseconds) return null;
+    final j = RegrasConvite.escolher(progresso, hoje, iphone: iphone);
+    if (j == null) return null;
+    progresso
+      ..conviteDia = hoje
+      ..conviteUltimo = j.name;
+    salvar();
+    return j;
+  }
+
+  void recusouConvite() {
+    progresso.conviteNao = hoje;
+    salvar();
+  }
+
+  void tocouNoJogo(JogoCapi j) {
+    progresso.jogosTocados.add(j.name);
+    salvar();
   }
 
   void mudarSom(bool v) {

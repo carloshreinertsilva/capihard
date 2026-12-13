@@ -64,6 +64,18 @@ class Progresso {
   /// Já viu (ou pulou) a introdução.
   bool introVista = false;
 
+  // Convite para os outros jogos (lib/core/mais_jogos.dart); os dias são
+  // 'aaaa-mm-dd'.
+  /// O primeiro dia em que o jogo abriu neste aparelho.
+  String primeiroDia = '';
+
+  /// O último dia em que o convite apareceu e o do último "Agora não".
+  String conviteDia = '', conviteNao = '';
+
+  /// O último jogo convidado e os que o jogador já tocou.
+  String conviteUltimo = '';
+  final jogosTocados = <String>{};
+
   bool get pro => compras.contains(IdsCompra.pro);
   bool get semAnuncios => pro || compras.contains(IdsCompra.semAnuncios);
 
@@ -190,6 +202,11 @@ class Progresso {
     'musica': musica,
     'idioma': idioma,
     'introVista': introVista,
+    'primeiroDia': primeiroDia,
+    'conviteDia': conviteDia,
+    'conviteNao': conviteNao,
+    'conviteUltimo': conviteUltimo,
+    'jogosTocados': jogosTocados.toList(),
   };
 
   String codificar() => jsonEncode(toJson());
@@ -283,6 +300,23 @@ class Progresso {
       });
       campo(() {
         p.introVista = v('introVista', false);
+      });
+      campo(() {
+        p.primeiroDia = v('primeiroDia', '');
+      });
+      campo(() {
+        p.conviteDia = v('conviteDia', '');
+      });
+      campo(() {
+        p.conviteNao = v('conviteNao', '');
+      });
+      campo(() {
+        p.conviteUltimo = v('conviteUltimo', '');
+      });
+      campo(() {
+        p.jogosTocados.addAll(
+          v<List<dynamic>>('jogosTocados', []).cast<String>(),
+        );
       });
     } catch (_) {
       return Progresso();

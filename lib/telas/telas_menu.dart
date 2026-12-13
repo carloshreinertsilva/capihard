@@ -10,6 +10,7 @@ import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
 import '../testes/ponte.dart';
 import 'comum.dart';
+import 'mais_jogos.dart';
 import 'tela_ajustes.dart';
 import 'tela_loja.dart';
 import 'tela_partida.dart';
@@ -75,6 +76,12 @@ class _TelaInicioState extends State<TelaInicio>
         if (mounted) _ir(TelaAjustes(jogo: widget.jogo));
       });
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    prepararMaisJogos(context, widget.jogo);
   }
 
   void _mudou() => setState(() {});
@@ -202,6 +209,13 @@ class _TelaInicioState extends State<TelaInicio>
                               icone: Icons.settings_rounded,
                               aoTocar: () => _ir(TelaAjustes(jogo: jogo)),
                             ),
+                          ),
+                          const SizedBox(width: 12),
+                          BotaoIcone(
+                            Icons.sports_esports_rounded,
+                            rotulo: rotuloMaisJogos(jogo),
+                            aoTocar: () => abrirMaisJogos(context, jogo),
+                            lado: 48,
                           ),
                         ],
                       ),

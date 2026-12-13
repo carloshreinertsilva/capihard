@@ -6,6 +6,7 @@ import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
 import 'comum.dart';
+import 'mais_jogos.dart';
 import 'tela_introducao.dart';
 import 'tela_loja.dart';
 
@@ -194,6 +195,12 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
           ),
         ],
         _rotulo(tr('Mais')),
+        BotaoLeve(
+          rotuloMaisJogos(jogo),
+          icone: Icons.sports_esports_rounded,
+          aoTocar: () => abrirMaisJogos(context, jogo),
+        ),
+        const SizedBox(height: 10),
         BotaoLeve(
           tr('Ver a introdução de novo'),
           icone: Icons.school_rounded,
