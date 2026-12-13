@@ -125,6 +125,7 @@ class _TelaFimDoMundoState extends State<TelaFimDoMundo> with TelaComNome {
                         ? await jogo.recompensado(
                             context,
                             tr('Dobrar laranjas'),
+                            onde: 'dobrar_laranjas',
                           )
                         : true;
                     if (!mounted) return;

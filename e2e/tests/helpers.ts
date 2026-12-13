@@ -29,6 +29,8 @@ export type Estado = {
   idioma: string;
   contaDaLoja: string[];
   links: string[];
+  estatisticasLigadas: boolean;
+  eventos: Record<string, string | number>[];
   convite?: string | null;
   fase?: number;
   nome?: string;

@@ -7,6 +7,7 @@ import '../core/motor.dart';
 import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import 'comum.dart';
 import 'telas_menu.dart';
 
@@ -69,6 +70,12 @@ class _TelaIntroducaoState extends State<TelaIntroducao>
   ];
 
   Future<void> _fim() async {
+    if (!widget.deNovo) {
+      Estatisticas.evento('introducao_fim', {
+        'passo': _pagina + 1,
+        'success': _pagina == _paginas.length - 1,
+      });
+    }
     widget.jogo.progresso.introVista = true;
     await widget.jogo.salvar();
     if (!mounted) return;

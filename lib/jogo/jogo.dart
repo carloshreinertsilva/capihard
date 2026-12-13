@@ -9,6 +9,7 @@ import '../core/regras.dart';
 import '../l10n/idioma.dart';
 import '../servicos/anuncios.dart';
 import '../servicos/armazem.dart';
+import '../servicos/estatisticas.dart';
 import '../servicos/loja.dart';
 import '../servicos/musica/musica.dart';
 import '../servicos/sons.dart';
@@ -85,12 +86,17 @@ class Jogo extends ChangeNotifier {
       await salvar();
       return true;
     }
-    return recompensado(context, rotulo);
+    return recompensado(context, rotulo, onde: 'ajuda');
   }
 
   /// Anúncio recompensado (também zera a contagem do intervalo).
-  Future<bool> recompensado(BuildContext context, String rotulo) async {
+  Future<bool> recompensado(
+    BuildContext context,
+    String rotulo, {
+    required String onde,
+  }) async {
     final ok = await anuncios.recompensado(context, rotulo);
+    Estatisticas.evento('reward_ad', {'onde': onde, 'success': ok});
     if (ok) {
       progresso.anuncioVisto(relogio());
       await salvar();
@@ -116,6 +122,7 @@ class Jogo extends ChangeNotifier {
   Future<void> talvezIntervalo(BuildContext context, int mortesNaFase) async {
     if (!podeIntervalo(mortesNaFase)) return;
     if (await anuncios.intervalo(context)) {
+      Estatisticas.evento('interstitial_ad');
       progresso.anuncioVisto(relogio());
       await salvar();
     }
@@ -172,15 +179,24 @@ class Jogo extends ChangeNotifier {
       ..conviteDia = hoje
       ..conviteUltimo = j.name;
     salvar();
+    Estatisticas.evento('mais_jogos_visto', {
+      'jogo': j.name,
+      'onde': 'resultado',
+    });
     return j;
   }
 
-  void recusouConvite() {
+  void recusouConvite(JogoCapi j) {
+    Estatisticas.evento('mais_jogos_nao', {
+      'jogo': j.name,
+      'onde': 'resultado',
+    });
     progresso.conviteNao = hoje;
     salvar();
   }
 
-  void tocouNoJogo(JogoCapi j) {
+  void tocouNoJogo(JogoCapi j, {required String onde}) {
+    Estatisticas.evento('mais_jogos_toque', {'jogo': j.name, 'onde': onde});
     progresso.jogosTocados.add(j.name);
     salvar();
   }
@@ -194,6 +210,12 @@ class Jogo extends ChangeNotifier {
   void mudarMusica(bool v) {
     progresso.musica = v;
     musica.ligar(v);
+    salvar();
+  }
+
+  void mudarEstatisticas(bool v) {
+    progresso.estatisticas = v;
+    Estatisticas.ligar(v);
     salvar();
   }
 

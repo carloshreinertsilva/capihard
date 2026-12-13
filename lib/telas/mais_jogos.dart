@@ -4,6 +4,7 @@ import '../core/mais_jogos.dart';
 import '../jogo/jogo.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import 'comum.dart';
 
 String fraseDoJogo(JogoCapi j) => switch (j) {
@@ -25,14 +26,16 @@ void prepararMaisJogos(BuildContext context, Jogo jogo) {
 }
 
 /// A folha "Já conhece nossos outros jogos?", com as redes embaixo.
-Future<void> abrirMaisJogos(BuildContext context, Jogo jogo) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Color.alphaBlend(Cores.painel, Cores.fundo),
-      constraints: const BoxConstraints(maxWidth: 480),
-      builder: (_) => _Folha(jogo: jogo),
-    );
+Future<void> abrirMaisJogos(BuildContext context, Jogo jogo) {
+  Estatisticas.evento('mais_jogos_visto', {'jogo': 'todos', 'onde': 'menu'});
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Color.alphaBlend(Cores.painel, Cores.fundo),
+    constraints: const BoxConstraints(maxWidth: 480),
+    builder: (_) => _Folha(jogo: jogo),
+  );
+}
 
 /// Abre o link fora do jogo; avisa se o aparelho não conseguir.
 Future<void> _abrirLink(BuildContext context, Jogo jogo, Uri link) async {
@@ -76,7 +79,7 @@ class _Folha extends StatelessWidget {
                       cor: Cores.laranja,
                       sombra: const Color(0xFFA85D00),
                       aoTocar: () {
-                        jogo.tocouNoJogo(j);
+                        jogo.tocouNoJogo(j, onde: 'menu');
                         _abrirLink(context, jogo, j.link(iphone: jogo.iphone));
                       },
                     ),
@@ -98,7 +101,13 @@ class _Folha extends StatelessWidget {
                     child: BotaoLeve(
                       nome,
                       icone: icone,
-                      aoTocar: () => _abrirLink(context, jogo, link),
+                      aoTocar: () {
+                        Estatisticas.evento('mais_jogos_toque', {
+                          'jogo': nome.toLowerCase(),
+                          'onde': 'menu',
+                        });
+                        _abrirLink(context, jogo, link);
+                      },
                     ),
                   ),
                 ],
@@ -187,7 +196,7 @@ class CartaoConvite extends StatelessWidget {
               child: BotaoLeve(
                 tr('Agora não'),
                 aoTocar: () {
-                  jogo.recusouConvite();
+                  jogo.recusouConvite(outro);
                   aoFechar();
                 },
               ),
@@ -198,7 +207,7 @@ class CartaoConvite extends StatelessWidget {
                 tr('Conhecer'),
                 rotulo: '${tr('Conhecer')}: ${outro.nome}',
                 aoTocar: () {
-                  jogo.tocouNoJogo(outro);
+                  jogo.tocouNoJogo(outro, onde: 'resultado');
                   _abrirLink(context, jogo, outro.link(iphone: jogo.iphone));
                   aoFechar();
                 },

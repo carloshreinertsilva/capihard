@@ -8,6 +8,7 @@ import '../jogo/jogo.dart';
 import '../jogo/capi_arte.dart';
 import '../jogo/pintura.dart';
 import '../l10n/idioma.dart';
+import '../servicos/estatisticas.dart';
 import '../testes/ponte.dart';
 import 'comum.dart';
 import 'mais_jogos.dart';
@@ -688,6 +689,7 @@ class _TelaVisuaisState extends State<TelaVisuais> with TelaComNome {
       toque = pr.laranjas >= v.laranjas
           ? () {
               pr.comprarVisual(v);
+              Estatisticas.evento('visual_comprado', {'visual': v.name});
               pr.visual = v;
               jogo.salvar();
               setState(() {});

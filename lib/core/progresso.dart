@@ -58,6 +58,9 @@ class Progresso {
   /// A música de fundo (Ajustes → Música).
   bool musica = true;
 
+  /// Estatísticas anônimas de uso (Ajustes → Estatísticas de uso).
+  bool estatisticas = true;
+
   /// Idioma escolhido ('pt', 'en', 'es') ou nulo para o do celular.
   String? idioma;
 
@@ -200,6 +203,7 @@ class Progresso {
     'marcas': marcas,
     'som': som,
     'musica': musica,
+    'estatisticas': estatisticas,
     'idioma': idioma,
     'introVista': introVista,
     'primeiroDia': primeiroDia,
@@ -294,6 +298,9 @@ class Progresso {
       });
       campo(() {
         p.musica = v('musica', true);
+      });
+      campo(() {
+        p.estatisticas = v('estatisticas', true);
       });
       campo(() {
         p.idioma = v<String?>('idioma', null);
