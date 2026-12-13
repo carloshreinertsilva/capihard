@@ -15,6 +15,7 @@ export type Progresso = {
   visual?: string;
   idioma?: string | null;
   introVista?: boolean;
+  primeiroDia?: string;
   controle?: 'joystick' | 'arrasto';
 };
 
@@ -27,6 +28,8 @@ export type Estado = {
   podeIntervalo: boolean;
   idioma: string;
   contaDaLoja: string[];
+  links: string[];
+  convite?: string | null;
   fase?: number;
   nome?: string;
   chefe?: boolean;

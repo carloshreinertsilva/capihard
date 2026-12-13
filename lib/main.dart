@@ -165,6 +165,14 @@ void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
   jogo.relogio = () => DateTime.now().add(adiantar);
   final anuncios = jogo.anuncios as AnunciosDeTeste;
   final loja = jogo.loja as LojaDeTeste;
+  // Os testes rodam como Android e só anotam os links.
+  final links = <String>[];
+  jogo
+    ..iphone = false
+    ..abrirLink = (link) async {
+      links.add('$link');
+      return true;
+    };
   ponte.estadoGeral = () => {
     'progresso': jogo.progresso.toJson(),
     'intervalos': anuncios.intervalos,
@@ -172,6 +180,7 @@ void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
     'podeIntervalo': jogo.podeIntervalo(0),
     'idioma': Lingua.idioma.name,
     'contaDaLoja': loja.conta.toList(),
+    'links': links,
   };
   ponte.instalar();
   // Comandos que valem em qualquer tela (as telas acrescentam os seus).
@@ -194,6 +203,11 @@ void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
         ..compras.clear()
         ..compras.addAll(novo.compras)
         ..introVista = novo.introVista;
+      jogo.salvar();
+      return true;
+    },
+    'iphone': (a) {
+      jogo.iphone = a! as bool;
       jogo.salvar();
       return true;
     },

@@ -160,10 +160,12 @@ class BotaoIcone extends StatelessWidget {
     super.key,
     required this.rotulo,
     required this.aoTocar,
+    this.lado = 44,
   });
   final IconData icone;
   final String rotulo;
   final VoidCallback aoTocar;
+  final double lado;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -174,8 +176,8 @@ class BotaoIcone extends StatelessWidget {
     child: GestureDetector(
       onTap: aoTocar,
       child: Container(
-        width: 44,
-        height: 44,
+        width: lado,
+        height: lado,
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: .13),
           borderRadius: BorderRadius.circular(14),

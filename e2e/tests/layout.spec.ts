@@ -15,7 +15,7 @@ async function dentro(page: import('@playwright/test').Page, nome: RegExp | stri
 
 test('layout: menu, partida e ajuda cabem na tela', async ({ page }) => {
   await abrirNoMenu(page, { melhor: vencidas(30) });
-  for (const b of [/^Jogar/, 'Mundos', 'Visuais', 'Loja', 'Ajustes']) await dentro(page, b);
+  for (const b of [/^Jogar/, 'Mundos', 'Visuais', 'Loja', 'Ajustes', 'Mais jogos']) await dentro(page, b);
   await tocar(page, /^Jogar/);
   await esperar(page, (e) => e.tela === 'partida', 'partida');
   await morrer(page, 8);
