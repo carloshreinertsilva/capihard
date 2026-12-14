@@ -47,6 +47,7 @@ jobs:
           trap 'rm -f "$ASC_KEY_PATH"' EXIT
           if [ "${{ inputs.acao }}" = gravar-ficha ]; then python3 tool/asc_ficha.py --gravar; fi
           python3 tool/asc_ver.py
+          if [ "${{ inputs.acao }}" = ver-ficha ]; then python3 tool/asc_ver.py com.capiblocks.app; fi
 
   testflight:
     name: Compila, assina e envia ao TestFlight

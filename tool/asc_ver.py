@@ -1,14 +1,16 @@
 """Mostra o estado do CapiHard no App Store Connect, sem mudar nada.
 
-    python3 tool/asc_ver.py
+    python3 tool/asc_ver.py [bundle id]
 
 Não escreve dados de contato (os registros do Actions são públicos).
 """
+import sys
+
 from asc_assinatura import BUNDLE, _api
 
 
 def main():
-    app = _api("GET", f"/apps?filter[bundleId]={BUNDLE}")["data"][0]
+    app = _api("GET", f"/apps?filter[bundleId]={sys.argv[1] if len(sys.argv) > 1 else BUNDLE}")["data"][0]
     a = app["id"]
     print("app", a, app["attributes"]["name"], app["attributes"]["primaryLocale"], app["attributes"].get("contentRightsDeclaration"))
     for i in _api("GET", f"/apps/{a}/appInfos?include=primaryCategory,ageRatingDeclaration")["data"]:
@@ -34,8 +36,21 @@ def main():
     for c in _api("GET", f"/apps/{a}/inAppPurchasesV2?limit=20")["data"]:
         t = c["attributes"]
         print("compra", c["id"], t["productId"], t["name"], t["inAppPurchaseType"], t["state"], "nota:", bool(t["reviewNote"]))
-    from urllib.error import HTTPError  # noqa: F401
-    print("preço", [p["id"] for p in _api("GET", f"/apps/{a}/appPriceSchedule?include=manualPrices")["included"]])
+        for loc in _api("GET", f"/v2/inAppPurchases/{c['id']}/inAppPurchaseLocalizations")["data"]:
+            print("  ", loc["attributes"]["locale"], loc["attributes"]["name"], "|", loc["attributes"]["description"])
+    for nome, caminho in (
+        ("preço", f"/apps/{a}/appPriceSchedule/manualPrices?include=appPricePoint"),
+        ("disponível", f"/apps/{a}/appAvailabilityV2"),
+        ("países", f"/v2/appAvailabilities/{a}/territoryAvailabilities?limit=200"),
+    ):
+        r = _api("GET", caminho, falhar=False)
+        if not r:
+            print(nome, "não configurado")
+        elif nome == "países":
+            fora = [t["id"] for t in r["data"] if not t["attributes"]["available"]]
+            print(nome, len(r["data"]) - len(fora), "fora:", len(fora))
+        else:
+            print(nome, [i["attributes"].get("customerPrice") for i in r.get("included", [])] or r["data"]["attributes"])
 
 
 if __name__ == "__main__":

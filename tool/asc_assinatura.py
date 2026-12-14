@@ -44,9 +44,12 @@ def _token():
     )
 
 
-def _api(metodo, caminho, corpo=None):
+def _api(metodo, caminho, corpo=None, falhar=True):
+    """Chama a API. Caminho com /v2/ usa a versão 2; falhar=False devolve
+    None num erro, em vez de parar."""
+    base = API[: -len("/v1")] if caminho.startswith("/v2/") else API
     req = urllib.request.Request(
-        API + caminho,
+        base + caminho,
         method=metodo,
         data=json.dumps(corpo).encode() if corpo is not None else None,
         headers={"Authorization": "Bearer " + _token(), "Content-Type": "application/json"},
@@ -55,6 +58,8 @@ def _api(metodo, caminho, corpo=None):
         with urllib.request.urlopen(req) as r:
             texto = r.read()
     except urllib.error.HTTPError as e:
+        if not falhar:
+            return None
         sys.exit(f"App Store Connect: {metodo} {caminho}: {e.code} {e.read().decode()}")
     return json.loads(texto) if texto else None
 
