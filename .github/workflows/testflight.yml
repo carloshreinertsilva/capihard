@@ -10,6 +10,11 @@ name: 'iOS: TestFlight'
 on:
   workflow_dispatch:
     inputs:
+      mac:
+        description: Tipo de Mac (troque se a fila do GitHub estiver cheia)
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
       acao:
         description: 'testflight = compila e envia; ver-ficha = só mostra; gravar-ficha = textos e capturas, sem enviar para análise'
         type: choice
@@ -52,7 +57,7 @@ jobs:
   testflight:
     name: Compila, assina e envia ao TestFlight
     if: ${{ inputs.acao == 'testflight' }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 60
     env:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
