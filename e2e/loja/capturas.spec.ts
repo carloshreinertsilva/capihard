@@ -85,3 +85,12 @@ for (const l of ['pt', 'en', 'es'] as Lingua[]) {
     await foto(page, l, '7_visuais');
   });
 }
+
+// A Loja, para o revisor da Apple achar as compras (art/loja/compras.png).
+test('compras', async ({ page }) => {
+  test.skip(test.info().project.name !== 'iphone');
+  await abrirNoMenu(page, JOGADOR('en'));
+  await tocar(page, t('en', 'Loja'));
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(__dirname, '../../art/loja/compras.png') });
+});
