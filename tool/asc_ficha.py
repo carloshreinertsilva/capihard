@@ -190,9 +190,14 @@ def versao(app):
             if c is None:
                 rel = {"appStoreVersionLocalization": ref("appStoreVersionLocalizations", tem[idioma])}
                 c = criar("appScreenshotSets", {"screenshotDisplayType": tela}, rel)["id"]
-            for velha in _api("GET", f"/appScreenshotSets/{c}/appScreenshots")["data"]:
+            fotos = capturas(aparelho, lingua)
+            velhas = _api("GET", f"/appScreenshotSets/{c}/appScreenshots")["data"]
+            somas = [hashlib.md5(f.read_bytes()).hexdigest() for f in fotos]
+            if [x["attributes"]["sourceFileChecksum"] for x in velhas] == somas:
+                continue  # já são estas
+            for velha in velhas:
                 _api("DELETE", f"/appScreenshots/{velha['id']}")
-            for foto in capturas(aparelho, lingua):
+            for foto in fotos:
                 enviar_arquivo("appScreenshots", foto, {"appScreenshotSet": ref("appScreenshotSets", c)})
         print(f"{idioma}: textos e capturas ok")
 
