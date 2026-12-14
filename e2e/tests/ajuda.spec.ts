@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { abrirNoMenu, entrarNaFase, esperar, estado, morrer, seguirFantasma, vencidas, tocar } from './helpers';
+import { abrirNoMenu, comando, entrarNaFase, esperar, estado, morrer, seguirFantasma, vencidas, tocar } from './helpers';
 
 const TODAS = { melhor: vencidas(199) };
 
@@ -89,5 +89,27 @@ test('desistir do anúncio não dá a ajuda', async ({ page }) => {
   const e = await estado(page);
   expect(e.fantasma).toBe(0);
   expect(e.ajudada).toBe(false);
+  expect(e.recompensados).toBe(0);
+});
+
+test('sem vídeo para mostrar, a ajuda sai de graça 3 vezes por dia', async ({ page }) => {
+  await abrirNoMenu(page, TODAS);
+  await entrarNaFase(page, 1, 3);
+  await comando(page, 'semVideo', true);
+  for (let i = 0; i < 4; i++) {
+    await morrer(page, 8);
+    await tocar(page, 'Ajuda');
+    await tocar(page, /^Caminho da Capi: Assistir anúncio/);
+    if (i === 3) break;
+    await expect(page.getByText('Sem vídeo agora: esta ajuda é por nossa conta.')).toBeVisible();
+    await tocar(page, 'OK');
+    await esperar(page, (e) => e.fantasma === 3, 'ajuda de cortesia');
+    await tocar(page, 'Pausar');
+    await tocar(page, 'Recomeçar a fase');
+  }
+  await expect(page.getByText('Nenhum vídeo disponível agora. Tente de novo daqui a pouco.')).toBeVisible();
+  await tocar(page, 'OK');
+  const e = await estado(page);
+  expect(e.fantasma).toBe(0);
   expect(e.recompensados).toBe(0);
 });

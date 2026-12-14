@@ -176,18 +176,8 @@ class AdMob extends ServicoAnuncios {
     final c = _carregandoRec;
     if (c != null) await _esperar(context, c.future);
     final ad = _rec;
-    if (ad == null) {
-      if (context.mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text(
-              tr('Nenhum vídeo disponível agora. Tente de novo daqui a pouco.'),
-            ),
-          ),
-        );
-      }
-      return false;
-    }
+    faltouVideo = ad == null;
+    if (ad == null) return false;
     _rec = null;
     var ganhou = false;
     final fechou = Completer<bool>();
@@ -199,7 +189,10 @@ class AdMob extends ServicoAnuncios {
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: fim,
-      onAdFailedToShowFullScreenContent: (ad, _) => fim(ad),
+      onAdFailedToShowFullScreenContent: (ad, _) {
+        faltouVideo = true;
+        fim(ad);
+      },
     );
     await ad.show(onUserEarnedReward: (_, _) => ganhou = true);
     return fechou.future;

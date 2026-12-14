@@ -23,6 +23,10 @@ abstract class ServicoAnuncios {
   /// Mostra o anúncio de intervalo. Verdadeiro se passou um.
   Future<bool> intervalo(BuildContext context);
 
+  /// O último recompensado não abriu por falta de vídeo (não foi o jogador
+  /// que desistiu).
+  bool faltouVideo = false;
+
   /// Mostra o recompensado. Verdadeiro se o jogador ganhou a recompensa.
   Future<bool> recompensado(BuildContext context, String rotulo);
 
@@ -47,6 +51,9 @@ class AnunciosDeTeste extends ServicoAnuncios {
   final int segundos;
   int intervalos = 0, recompensados = 0;
 
+  /// Finge que o AdMob não tem vídeo para mostrar.
+  bool semVideo = false;
+
   @override
   bool get temAnuncios => true;
 
@@ -59,6 +66,8 @@ class AnunciosDeTeste extends ServicoAnuncios {
 
   @override
   Future<bool> recompensado(BuildContext context, String rotulo) async {
+    faltouVideo = semVideo;
+    if (semVideo) return false;
     final ok = await _mostrar(context, rotulo);
     if (ok) recompensados++;
     return ok;

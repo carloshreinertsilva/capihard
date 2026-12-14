@@ -18,10 +18,28 @@ ServicoLoja? criarLoja(Progresso p, Future<void> Function() salvar) =>
 /// Lições da revisão da Apple no CapiBlocks: a Loja aparece mesmo se a App
 /// Store não responder, e "Restaurar compras" chama AppStore.sync().
 class LojaDoCelular extends ServicoLoja {
-  LojaDoCelular(super.progresso, super.salvar) : _android = Platform.isAndroid;
+  LojaDoCelular(
+    super.progresso,
+    super.salvar, {
+    bool? android,
+    Future<void> Function()? sincronizar,
+  }) : _android = android ?? Platform.isAndroid,
+       _sincronizar = sincronizar ?? _sincronizarAppStore;
 
   final bool _android;
+  final Future<void> Function() _sincronizar;
+  static Future<void> _sincronizarAppStore() => InAppPurchase.instance
+      .getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>()
+      .sync();
   static const _esperaAppStore = Duration(seconds: 20);
+
+  /// Quanto esperar pelos produtos: sem resposta, a tela oferece "Tentar de
+  /// novo" em vez de ficar em "Conectando..." para sempre.
+  static const limiteDaConsulta = Duration(seconds: 12);
+
+  /// Quanto esperar pela restauração (a pessoa pode estar digitando a senha
+  /// da conta). O que chegar depois é entregue do mesmo jeito.
+  static const limiteDaRestauracao = Duration(minutes: 2);
   final _iap = InAppPurchase.instance;
   final _detalhes = <String, ProductDetails>{};
   final _esperando = <String, Completer<ResultadoCompra>>{};
@@ -58,22 +76,28 @@ class LojaDoCelular extends ServicoLoja {
       onError: (Object _) {},
     );
     try {
-      if (!await _iap.isAvailable()) return;
-      final r = await _iap.queryProductDetails({
-        for (final p in Produto.values) p.id,
-      });
-      for (final d in r.productDetails) {
-        _detalhes[d.id] = d;
-      }
+      await _perguntar().timeout(limiteDaConsulta);
       // No Android, uma compra aprovada com o jogo fechado só aparece
       // perguntando. No iPhone isso pediria login à toa.
       // Só fica marcado se a consulta deu certo: com a rede oscilando na
       // abertura, a próxima vez tenta de novo.
       if (disponivel && _android && !_consultouCompras) {
-        await _iap.restorePurchases();
+        await _iap.restorePurchases().timeout(limiteDaConsulta);
         _consultouCompras = true;
       }
     } catch (_) {}
+  }
+
+  /// Os produtos que a loja devolver; uma resposta atrasada também vale.
+  Future<void> _perguntar() async {
+    if (!await _iap.isAvailable()) return;
+    final r = await _iap.queryProductDetails({
+      for (final p in Produto.values) p.id,
+    });
+    for (final d in r.productDetails) {
+      _detalhes[d.id] = d;
+    }
+    notifyListeners();
   }
 
   @override
@@ -137,12 +161,8 @@ class LojaDoCelular extends ServicoLoja {
     try {
       if (_assinatura == null) await iniciar();
       _restauradas = <String>{};
-      if (!_android) {
-        await _iap
-            .getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>()
-            .sync();
-      }
-      await _iap.restorePurchases();
+      if (!_android) await _sincronizar().timeout(limiteDaRestauracao);
+      await _iap.restorePurchases().timeout(limiteDaRestauracao);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       Future<void> f;
       do {

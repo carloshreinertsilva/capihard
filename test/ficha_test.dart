@@ -44,6 +44,21 @@ void main() {
     );
   }
 
+  test('nenhum texto do jogo cita outra plataforma (regra 2.3.10)', () {
+    for (final f in [
+      'tool/textos/geral.tsv',
+      'lib/l10n/textos/fases.dart',
+      'web/privacidade/index.html',
+      'distribution/ficha/pt.txt',
+      'distribution/ficha/en.txt',
+      'distribution/ficha/es.txt',
+    ]) {
+      final texto = File(f).readAsStringSync().toLowerCase();
+      expect(texto, isNot(contains('android')), reason: f);
+      expect(texto, isNot(contains('google play')), reason: f);
+    }
+  });
+
   test('cada promessa aponta para testes que existem', () {
     final faltam = <String>[];
     for (final p in promessas) {
