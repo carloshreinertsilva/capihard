@@ -13,7 +13,7 @@ on:
       mac:
         description: Tipo de Mac (troque se a fila do GitHub estiver cheia)
         type: choice
-        options: [macos-15, macos-26]
+        options: [macos-15, macos-26, macos-15-intel]
         default: macos-15
       acao:
         description: 'testflight = compila e envia; ver-ficha = só mostra; gravar-ficha = textos e capturas, sem enviar para análise'
