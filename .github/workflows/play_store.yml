@@ -7,6 +7,8 @@
 # CLAUDE.md). "verificar" só confere a chave, sem enviar nada.
 # "promover-para-producao" leva para produção a versão que já está no teste
 # interno, sem compilar de novo (um número de versão só sobe uma vez).
+# "gravar-ficha" grava textos e imagens da ficha como rascunho no Play
+# Console (tool/play_ficha.py), sem mandar para análise.
 # "somente-pacote" só compila o .aab assinado (artefato capihard-aab-play):
 # o PRIMEIRO envio de um app novo é manual no Play Console, e a API só
 # aceita envios depois disso (lição do Wisp).
@@ -18,7 +20,7 @@ on:
       faixa:
         description: 'Faixa da Play Store'
         type: choice
-        options: [verificar, somente-pacote, internal, alpha, beta, production, promover-para-producao]
+        options: [verificar, somente-pacote, internal, alpha, beta, production, promover-para-producao, gravar-ficha]
         default: verificar
       situacao:
         description: 'completed = publica; draft = rascunho na Play Console'
@@ -65,9 +67,21 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: python3 tool/play_promover.py internal production "${{ inputs.porcentagem }}"
 
+  ficha:
+    name: Grava a ficha como rascunho (sem enviar para análise)
+    if: ${{ inputs.faixa == 'gravar-ficha' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet google-auth requests
+      - env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: python3 tool/play_ficha.py --gravar
+
   enviar:
     name: Compila e envia à Play Store
-    if: ${{ inputs.faixa != 'verificar' && inputs.faixa != 'promover-para-producao' }}
+    if: ${{ inputs.faixa != 'verificar' && inputs.faixa != 'promover-para-producao' && inputs.faixa != 'gravar-ficha' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:

@@ -28,36 +28,49 @@ TINTA = (253, 246, 227)
 LARANJA = (255, 154, 31)
 
 LEGENDAS = {
-    '1_fase': {
+    '1_final': {
         'pt': ('Desvie de tudo.', 'Morrer faz parte.'),
         'en': ('Dodge everything.', 'Dying is part of it.'),
         'es': ('Esquiva todo.', 'Morir es parte del juego.'),
     },
-    '2_chefe': {
-        'pt': ('200 fases, 10 mundos', 'e um chefe em cada um'),
-        'en': ('200 levels, 10 worlds', 'and a boss in each one'),
-        'es': ('200 niveles, 10 mundos', 'y un jefe en cada uno'),
+    '2_jacare': {
+        'pt': ('Cuidado com o jacaré', 'Ele te persegue'),
+        'en': ('Watch out for the gator', 'He chases you'),
+        'es': ('Cuidado con el yacaré', 'Te persigue'),
     },
-    '3_fantasma': {
-        'pt': ('Empacou?', 'A Capi-fantasma mostra o caminho'),
-        'en': ('Stuck?', 'The ghost Capi shows the way'),
-        'es': ('¿Atascado?', 'La Capi fantasma muestra el camino'),
-    },
-    '4_vitoria': {
-        'pt': ('Passe sem morrer', 'e ganhe a laranja dourada'),
-        'en': ('Clear it without dying', 'and earn the golden orange'),
-        'es': ('Pásalo sin morir', 'y gana la naranja dorada'),
-    },
-    '5_mundos': {
+    '3_correnteza': {
         'pt': ('Cada mundo, um jeito', 'novo de te pegar'),
         'en': ('Every world finds', 'a new way to get you'),
         'es': ('Cada mundo, una forma', 'nueva de atraparte'),
     },
-    '6_visuais': {
+    '4_fantasma': {
+        'pt': ('Empacou?', 'A Capi-fantasma mostra o caminho'),
+        'en': ('Stuck?', 'The ghost Capi shows the way'),
+        'es': ('¿Atascado?', 'La Capi fantasma muestra el camino'),
+    },
+    '5_mundos': {
+        'pt': ('200 fases, 10 mundos', 'e um chefe em cada um'),
+        'en': ('200 levels, 10 worlds', 'and a boss in each one'),
+        'es': ('200 niveles, 10 mundos', 'y un jefe en cada uno'),
+    },
+    '6_vitoria': {
+        'pt': ('Passe sem morrer', 'e ganhe a laranja dourada'),
+        'en': ('Clear it without dying', 'and earn the golden orange'),
+        'es': ('Pásalo sin morir', 'y gana la naranja dorada'),
+    },
+    '7_visuais': {
         'pt': ('Junte laranjas e', 'troque o visual da Capi'),
-        'en': ('Collect oranges and', "change the Capi's look"),
+        'en': ('Collect oranges and', "change Capi's look"),
         'es': ('Junta naranjas y', 'cambia el aspecto de la Capi'),
     },
+}
+
+
+# No iPad os menus ocupam só o meio da tela: aproxima (x, y, fração).
+RECORTE_IPAD = {
+    '5_mundos': (.18, 0, .64),
+    '6_vitoria': (.18, .18, .64),
+    '7_visuais': (.2, 0, .6),
 }
 
 
@@ -125,9 +138,15 @@ def main():
         for lingua in sorted(p for p in projeto.iterdir() if p.is_dir()):
             destino = SAIDA / projeto.name / lingua.name
             destino.mkdir(parents=True, exist_ok=True)
-            for i, png in enumerate(sorted(lingua.glob('*.png')), 1):
+            for i, png in enumerate(sorted(p for p in lingua.glob('*.png') if p.stem in LEGENDAS), 1):
                 linhas = LEGENDAS[png.stem][lingua.name]
-                montar(Image.open(png), linhas).save(destino / f'{i}.jpg', quality=90)
+                tela = Image.open(png)
+                if projeto.name == 'ipad' and png.stem in RECORTE_IPAD:
+                    w, h = tela.size
+                    x, y, parte = RECORTE_IPAD[png.stem]
+                    tela = tela.crop((int(w * x), int(h * y), int(w * (x + parte)), int(h * (y + parte))))
+                    tela = tela.resize((w, h), Image.LANCZOS)
+                montar(tela, linhas).save(destino / f'{i}.jpg', quality=90)
                 feitos += 1
     print(feitos, 'capturas em', SAIDA.relative_to(RAIZ).as_posix())
 

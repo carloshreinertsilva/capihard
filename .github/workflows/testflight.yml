@@ -9,6 +9,12 @@ name: 'iOS: TestFlight'
 
 on:
   workflow_dispatch:
+    inputs:
+      acao:
+        description: 'testflight = compila e envia; ver-ficha = só mostra; gravar-ficha = textos e capturas, sem enviar para análise'
+        type: choice
+        options: [testflight, ver-ficha, gravar-ficha]
+        default: testflight
 
 permissions:
   contents: read
@@ -21,8 +27,30 @@ env:
   FLUTTER_VERSION: 3.47.7
 
 jobs:
+  ficha:
+    name: Ficha da App Store (rascunho)
+    if: ${{ inputs.acao != 'testflight' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pyjwt cryptography requests
+      - name: Ficha
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          printf '%s' "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          if [ "${{ inputs.acao }}" = gravar-ficha ]; then python3 tool/asc_ficha.py --gravar; fi
+          python3 tool/asc_ver.py
+
   testflight:
     name: Compila, assina e envia ao TestFlight
+    if: ${{ inputs.acao == 'testflight' }}
     runs-on: macos-15
     timeout-minutes: 60
     env:

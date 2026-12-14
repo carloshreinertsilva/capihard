@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test, type Page } from '@playwright/test';
-import { abrir, comando, esperar, estado, morrer, tocar, vencidas } from '../tests/helpers';
+import { abrir, comando, esperar, morrer, tocar, vencidas } from '../tests/helpers';
 
 // Traduções do jogo (pt -> en/es), para achar os botões em cada idioma.
 const tsv = fs.readFileSync(path.join(__dirname, '../../tool/textos/geral.tsv'), 'utf8');
@@ -26,39 +26,37 @@ async function abrirNoMenu(page: Page, salvo: ReturnType<typeof JOGADOR>) {
   await expect(page.getByRole('button', { name: new RegExp('^' + t(salvo.idioma, 'Jogar')) })).toBeVisible();
 }
 
-async function foto(page: Page, l: Lingua, nome: string) {
-  await page.waitForTimeout(700);
+async function foto(page: Page, l: Lingua, nome: string, espera = 700) {
+  await page.waitForTimeout(espera);
   const dir = path.join(__dirname, '../../build/loja', test.info().project.name, l);
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, nome + '.png') });
 }
 
 // Um jogador no meio da jornada: 5 mundos vencidos, laranjas e visuais.
-const JOGADOR = (l: Lingua) => ({
-  idioma: l, melhor: vencidas(100), laranjas: 640, mortes: 1873, tempoJogo: 7200,
+const JOGADOR = (l: Lingua, passadas = 100) => ({
+  idioma: l, melhor: vencidas(passadas), laranjas: 640, mortes: 1873, tempoJogo: 7200,
   visuais: ['classica', 'chapeu', 'oculos'], visual: 'classica',
 });
 
+/** Entra na fase e leva a Capi pelo caminho certo até [ate] segundos. */
+async function emAcao(page: Page, l: Lingua, mundo: number, f: number, ate: number, nome: string) {
+  await abrirNoMenu(page, JOGADOR(l, 199));
+  await fase(page, l, mundo, f);
+  await page.waitForTimeout(2500); // o aviso do começo some
+  await comando(page, 'seguirFantasma', ate);
+  await foto(page, l, nome, 0);
+}
+
 for (const l of ['pt', 'en', 'es'] as Lingua[]) {
   test(`capturas ${l}`, async ({ page }) => {
-    // 1. No meio da fase, desviando dos espinhos.
+    // 1 a 3. A Capi no meio da fase: o grande final, o jacaré e a correnteza.
+    await emAcao(page, l, 10, 20, 2.4, '1_final');
+    await emAcao(page, l, 8, 20, 3.6, '2_jacare');
+    await emAcao(page, l, 7, 10, 1.3, '3_correnteza');
+
+    // 4. A Capi-fantasma mostrando o caminho.
     await abrirNoMenu(page, JOGADOR(l));
-    await fase(page, l, 4, 7);
-    const e = await estado(page);
-    await page.waitForTimeout(1500);
-    await comando(page, 'teleportar', [e.x!, e.y! - 70]);
-    await foto(page, l, '1_fase');
-
-    // 2. O chefe do mundo.
-    await tocar(page, t(l, 'Pausar'));
-    await tocar(page, t(l, 'Início'));
-    await fase(page, l, 5, 20);
-    await page.waitForTimeout(2500);
-    await foto(page, l, '2_chefe');
-
-    // 3. A Capi-fantasma mostrando o caminho.
-    await tocar(page, t(l, 'Pausar'));
-    await tocar(page, t(l, 'Início'));
     await fase(page, l, 3, 12);
     await morrer(page, 8);
     await tocar(page, t(l, 'Ajuda'));
@@ -66,26 +64,24 @@ for (const l of ['pt', 'en', 'es'] as Lingua[]) {
     await tocar(page, t(l, 'Pegar a recompensa'));
     await esperar(page, (x) => (x.fantasma ?? 0) > 0 && x.camada === 'nenhuma', 'fantasma');
     await page.waitForTimeout(2200);
-    await foto(page, l, '3_fantasma');
-
-    // 4. Vencer sem morrer: a laranja dourada.
-    await tocar(page, t(l, 'Pausar'));
-    await tocar(page, t(l, 'Início'));
-    await fase(page, l, 2, 3);
-    await comando(page, 'vencer');
-    await esperar(page, (x) => x.camada === 'vitoria', 'vitória');
-    await page.waitForTimeout(1200);
-    await foto(page, l, '4_vitoria');
+    await foto(page, l, '4_fantasma');
 
     // 5. Os mundos.
     await abrirNoMenu(page, JOGADOR(l));
     await tocar(page, t(l, 'Mundos'));
     await foto(page, l, '5_mundos');
 
-    // 6. Os visuais.
+    // 6. Vencer sem morrer: a laranja dourada.
+    await abrirNoMenu(page, JOGADOR(l));
+    await fase(page, l, 2, 3);
+    await comando(page, 'vencer');
+    await esperar(page, (x) => x.camada === 'vitoria', 'vitória');
+    await page.waitForTimeout(1200);
+    await foto(page, l, '6_vitoria');
+
+    // 7. Os visuais.
     await abrirNoMenu(page, JOGADOR(l));
     await tocar(page, t(l, 'Visuais'));
-    await foto(page, l, '6_visuais');
-    expect(true).toBe(true);
+    await foto(page, l, '7_visuais');
   });
 }

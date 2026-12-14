@@ -20,6 +20,11 @@ test('layout: menu, partida e ajuda cabem na tela', async ({ page }) => {
   await esperar(page, (e) => e.tela === 'partida', 'partida');
   await morrer(page, 8);
   for (const b of ['Pausar', 'Ajuda']) await dentro(page, b);
+  // Com o botão Ajuda na barra, o contador de mortes continua inteiro na tela.
+  await morrer(page, 120);
+  const mortes = await page.getByText('Mortes 128', { exact: true }).first().boundingBox();
+  expect(mortes).not.toBeNull();
+  expect(mortes!.x + mortes!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   await tocar(page, 'Ajuda');
   await dentro(page, /^Caminho da Capi:/);
   await dentro(page, 'Voltar ao jogo');

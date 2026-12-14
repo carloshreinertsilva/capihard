@@ -8,7 +8,7 @@ ou se um teste citado não existir.
 |---|---|---|
 | 200 fases em 10 mundos, cada mundo com um chefe. | Mundos, Fases | `test/fases_test.dart: 200 fases: 10 mundos de 20, a 20ª é o chefe`<br>`e2e/tests/mundo.spec.ts: chefe vencido: resumo do mundo, dobrar laranjas com anúncio e próximo mundo` |
 | Toda fase foi vencida por um robô antes de chegar a você. | Partida | `test/fases_test.dart: seguindo a Capi-fantasma, toda fase é vencida sem morrer` |
-| Joystick flutuante: encoste em qualquer lugar e incline. Prefere arrastar? Também tem. | Partida, Ajustes | `e2e/tests/partida.spec.ts: joystick: encostar e inclinar move a Capi; o arrasto também` |
+| Joystick flutuante: encoste em qualquer lugar e puxe para onde quer ir. Prefere arrastar? Também tem. | Partida, Ajustes | `e2e/tests/partida.spec.ts: joystick: encostar e inclinar move a Capi; o arrasto também` |
 | A água salva o ponto: morreu, a Capi volta na hora. | Partida | `e2e/tests/partida.spec.ts: morrer volta ao ponto salvo; vencer mostra o cartão e segue` |
 | Passe sem morrer e ganhe a laranja dourada. | Partida, Fases | `e2e/tests/partida.spec.ts: sem morrer: laranja dourada e a marca na grade` |
 | Empacou? A Ajuda chega aos poucos: o caminho da Capi-fantasma, uma boia, a lentidão e, por fim, pular a fase. | Partida (botão Ajuda e Pausa) | `e2e/tests/ajuda.spec.ts: ajuda: o botão aparece com 8 mortes e a escada libera 15, 25 e 40`<br>`e2e/tests/ajuda.spec.ts: ajuda: a Capi-fantasma leva ao fim e a fase fica "com ajuda", sem laranja dourada`<br>`e2e/tests/ajuda.spec.ts: o chefe não pode ser pulado` |

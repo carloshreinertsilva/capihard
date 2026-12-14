@@ -102,7 +102,8 @@ class _TelaPartidaState extends State<TelaPartida>
         p.y = (l[1] as num).toDouble();
         return true;
       }
-      ..['seguirFantasma'] = (_) => _seguirFantasmaAteOFim();
+      ..['seguirFantasma'] = (a) =>
+          _seguirFantasma(ate: (a as num?)?.toDouble());
     ponte.comandos.addAll(_meusComandos);
   }
 
@@ -343,12 +344,14 @@ class _TelaPartidaState extends State<TelaPartida>
     setState(() {});
   }
 
-  /// Testes: segue a fantasma até o fim, como o teste de unidade.
-  bool _seguirFantasmaAteOFim() {
+  /// Testes: segue a fantasma até o fim, como o teste de unidade. Com [ate]
+  /// (segundos), para no meio do caminho e a fantasma some: é assim que as
+  /// capturas das lojas pegam a Capi no meio da fase.
+  bool _seguirFantasma({double? ate}) {
     // Do começo, com a fantasma junto (ela anda pelo relógio da partida).
     p.ligarFantasma();
     const dt = 1 / 60;
-    while (!p.vencida && p.t < 120) {
+    while (!p.vencida && p.t < (ate ?? 120)) {
       final g = p.posFantasma!;
       final dx = g.$1 - p.x, dy = g.$2 - p.y, d = math.sqrt(dx * dx + dy * dy);
       final m = math.min(1.0, d / (kVelocidade * dt));
@@ -356,6 +359,7 @@ class _TelaPartidaState extends State<TelaPartida>
         p.passo(dt, jx: d > .01 ? dx / d * m : 0, jy: d > .01 ? dy / d * m : 0),
       );
     }
+    if (ate != null) p.fantasma = 0;
     return p.vencida;
   }
 
@@ -593,57 +597,68 @@ class _TelaPartidaState extends State<TelaPartida>
     );
   }
 
-  Widget _placar() => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-    child: SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          BotaoIcone(
-            Icons.pause_rounded,
-            rotulo: tr('Pausar'),
-            aoTocar: _pausar,
-          ),
-          const SizedBox(width: 6),
-          _chip(
-            jogo.rotuloFase(fase),
-            rotulo: tr('Fase {f}', {'f': jogo.rotuloFase(fase)}),
-          ),
-          const Spacer(),
-          if (mostrarBotaoAjuda(p) && _camada == _Camada.nenhuma)
-            TweenAnimationBuilder<double>(
-              key: ValueKey(_pulsoAjuda),
-              tween: Tween(begin: 1.25, end: 1),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.elasticOut,
-              builder: (_, s, w) => Transform.scale(scale: s, child: w),
-              child: Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Botao(
-                  tr('Ajuda'),
-                  aoTocar: () => setState(() => _camada = _Camada.ajuda),
-                  cor: Cores.ajuda,
-                  sombra: const Color(0xFF5D4FA0),
-                  icone: Icons.lightbulb_rounded,
-                ),
-              ),
-            ),
-          if (p.laranjas.isNotEmpty) ...[
-            _chip(
-              '${p.pegas}/${p.laranjas.length}',
-              laranja: true,
-              rotulo: tr('Laranjas: {a} de {b}', {
-                'a': p.pegas,
-                'b': p.laranjas.length,
-              }),
+  Widget _placar() {
+    final ajuda = mostrarBotaoAjuda(p) && _camada == _Camada.nenhuma;
+    final mortes = tr('Mortes {n}', {'n': p.mortes});
+    // Com o botão Ajuda, a palavra "Mortes" não cabe nas telas estreitas:
+    // fica só o número, no mesmo lugar e na mesma cor.
+    final curto = ajuda && MediaQuery.sizeOf(context).width < 420;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            BotaoIcone(
+              Icons.pause_rounded,
+              rotulo: tr('Pausar'),
+              aoTocar: _pausar,
             ),
             const SizedBox(width: 6),
+            _chip(
+              jogo.rotuloFase(fase),
+              rotulo: tr('Fase {f}', {'f': jogo.rotuloFase(fase)}),
+            ),
+            const Spacer(),
+            if (ajuda)
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_pulsoAjuda),
+                tween: Tween(begin: 1.25, end: 1),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.elasticOut,
+                builder: (_, s, w) => Transform.scale(scale: s, child: w),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Botao(
+                    tr('Ajuda'),
+                    aoTocar: () => setState(() => _camada = _Camada.ajuda),
+                    cor: Cores.ajuda,
+                    sombra: const Color(0xFF5D4FA0),
+                    icone: Icons.lightbulb_rounded,
+                  ),
+                ),
+              ),
+            if (p.laranjas.isNotEmpty) ...[
+              _chip(
+                '${p.pegas}/${p.laranjas.length}',
+                laranja: true,
+                rotulo: tr('Laranjas: {a} de {b}', {
+                  'a': p.pegas,
+                  'b': p.laranjas.length,
+                }),
+              ),
+              const SizedBox(width: 6),
+            ],
+            _chip(
+              curto ? '${p.mortes}' : mortes,
+              vermelho: true,
+              rotulo: mortes,
+            ),
           ],
-          _chip(tr('Mortes {n}', {'n': p.mortes}), vermelho: true),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _chip(
     String s, {
