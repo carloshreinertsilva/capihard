@@ -92,7 +92,7 @@ class _TelaLojaState extends State<TelaLoja> with TelaComNome {
         'A compra não foi concluída. Nada foi cobrado.',
       ),
       ResultadoCompra.indisponivel => tr(
-        'A loja do celular não respondeu. Tente de novo daqui a pouco.',
+        'A loja não respondeu. Tente de novo daqui a pouco.',
       ),
     };
     if (msg == null) return;
@@ -149,9 +149,11 @@ class _TelaLojaState extends State<TelaLoja> with TelaComNome {
         if (!loja.carregando && !loja.disponivel) ...[
           const SizedBox(height: 8),
           texto(
-            tr(
-              'A loja do celular não respondeu. Os preços abaixo são de referência.',
-            ),
+            [
+              tr('A loja não respondeu.'),
+              if (loja.preco(Produto.pro) != null)
+                tr('Os preços abaixo são de referência.'),
+            ].join(' '),
             tamanho: 14,
             opacidade: .75,
           ),

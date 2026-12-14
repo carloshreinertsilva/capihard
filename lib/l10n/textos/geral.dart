@@ -8,10 +8,9 @@ const Map<String, String> enGeral = {
   'A Capi-fantasma foi embora': 'The ghost Capi left',
   'A compra não foi concluída. Nada foi cobrado.':
       'The purchase didn\'t go through. Nothing was charged.',
-  'A loja do celular não respondeu. Os preços abaixo são de referência.':
-      'The phone\'s store didn\'t answer. The prices below are for reference.',
-  'A loja do celular não respondeu. Tente de novo daqui a pouco.':
-      'The phone\'s store didn\'t answer. Try again in a moment.',
+  'Os preços abaixo são de referência.': 'The prices below are for reference.',
+  'A loja não respondeu. Tente de novo daqui a pouco.':
+      'The store didn\'t answer. Try again in a moment.',
   'A água salva': 'Water saves you',
   'Acaba o anúncio de intervalo entre as fases.':
       'No more break ads between levels.',
@@ -30,7 +29,7 @@ const Map<String, String> enGeral = {
   'Apagar progresso?': 'Erase progress?',
   'Arrastar': 'Drag',
   'Arraste o dedo aqui': 'Drag your finger here',
-  'As compras passam pela Google Play ou pela App Store; nós não recebemos os dados do seu pagamento.': 'Purchases go through Google Play or the App Store; we never receive your payment details.',
+  'As compras passam pela loja de apps do seu aparelho; nós não recebemos os dados do seu pagamento.': 'Purchases go through your device\'s app store; we never receive your payment details.',
   'Assistir anúncio': 'Watch ad',
   'Ativa': 'Active',
   'Boia': 'Float',
@@ -68,7 +67,7 @@ const Map<String, String> enGeral = {
   'Dourada': 'Golden',
   'Duzentas fases. A capivara nem suou.':
       'Two hundred levels. The capybara didn\'t even break a sweat.',
-  'Dúvidas: contato@chstech.dev.br': 'Questions: contato@chstech.dev.br',
+  'Você pode mudar de ideia quando quiser: desligue as estatísticas em Ajustes → Estatísticas de uso e, onde houver, reveja o consentimento em Ajustes → Privacidade dos anúncios. Para pedir a exclusão de dados ou tirar dúvidas, escreva para contato@chstech.dev.br': 'You can change your mind at any time: turn off statistics in Settings → Usage statistics and, where available, review your consent in Settings → Ad privacy. To request data deletion or ask a question, write to contato@chstech.dev.br',
   'Encoste e incline': 'Touch and tilt',
   'Encoste o dedo e incline': 'Touch and tilt your finger',
   'Encoste o dedo em qualquer lugar da tela e incline: a Capi anda para onde você inclinar.': 'Touch anywhere on the screen and tilt your finger: Capi walks where you tilt.',
@@ -117,11 +116,11 @@ const Map<String, String> enGeral = {
   'Noturna': 'Night',
   'Não': 'No',
   'Não deu para consultar suas compras agora. Confira a conexão e tente de novo.': 'Couldn\'t check your purchases right now. Check your connection and try again.',
-  'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem localização.': 'CapiHard is made by CHS CONSULTORIA LTDA (CHS TECH). We don\'t ask for an account, name, email or location.',
+  'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem acesso à sua localização. O jogo não é dirigido a menores de 13 anos.': 'CapiHard is made by CHS CONSULTORIA LTDA (CHS TECH). We don\'t ask for an account, name, email or access to your location. The game isn\'t directed at children under 13.',
   'O brejo foi vencido!': 'The swamp is beaten!',
   'O chefe não pode ser pulado': 'The boss can\'t be skipped',
   'OK': 'OK',
-  'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. O AdMob pode coletar dados do aparelho para mostrar e medir os anúncios, conforme a política do Google.': 'Ads come from Google AdMob. In Europe, Google asks for your consent first; on iPhone the ads aren\'t personalized and the game doesn\'t track you. AdMob may collect device data to show and measure ads, under Google\'s policy.',
+  'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. Para mostrar e medir os anúncios e evitar fraudes, o AdMob pode coletar identificadores do aparelho, a localização aproximada pelo endereço IP, as interações com o jogo e os anúncios e dados de falhas e desempenho. O Google trata e guarda esses dados conforme a política dele: policies.google.com/privacy': 'Ads come from Google AdMob. In Europe, Google asks for your consent first; on iPhone the ads aren\'t personalized and the game doesn\'t track you. To show and measure ads and prevent fraud, AdMob may collect device identifiers, approximate location from the IP address, interactions with the game and the ads, and crash and performance data. Google handles and keeps this data under its own policy: policies.google.com/privacy',
   'Os espinhos andam a 75% da velocidade por 3 tentativas.':
       'Spikes move at 75% speed for 3 tries.',
   'Os visuais Noturna e Dourada.': 'The Night and Golden looks.',
@@ -153,8 +152,7 @@ const Map<String, String> enGeral = {
   'Sem anúncios: o intervalo não aparece; as ajudas são grátis {n} vezes por dia, depois por anúncio.': 'No Ads: no break ads; help is free {n} times a day, then by watching an ad.',
   'Sem morrer!': 'No deaths!',
   'Sensibilidade do arrasto': 'Drag sensitivity',
-  'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho.':
-      'Your progress, oranges and settings are stored only on this device.',
+  'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho, até você usar Ajustes → Apagar progresso ou remover o jogo.': 'Your progress, oranges and settings are stored only on this device, until you use Settings → Erase progress or remove the game.',
   'Siga a Capi-fantasma': 'Follow the ghost Capi',
   'Siga a Capi-fantasma ({n} tentativa)': 'Follow the ghost Capi ({n} try)',
   'Siga a Capi-fantasma ({n} tentativas)': 'Follow the ghost Capi ({n} tries)',
@@ -235,7 +233,14 @@ const Map<String, String> enGeral = {
   'Estatísticas de uso': 'Usage statistics',
   'Anônimas: ajudam a achar as fases em que as pessoas travam.':
       'Anonymous: they help us find the levels where people get stuck.',
-  'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.': 'Google Firebase Analytics records anonymously how the game is used (levels, deaths, helps, screens opened, device model and country), so we know what to improve. It isn\'t used to personalize ads. You can turn it off in Settings → Usage statistics.',
+  'O Google Firebase Analytics registra, sem identificar você pelo nome, como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Esses registros ficam guardados por no máximo 14 meses.': 'Google Firebase Analytics records, without identifying you by name, how the game is used (levels, deaths, helps, screens opened, device model and country), so we know what to improve. It isn\'t used to personalize ads. These records are kept for 14 months at most.',
+  'A loja não respondeu.': 'The store didn\'t answer.',
+  'Denunciar um anúncio': 'Report an ad',
+  'Viu um anúncio impróprio? Conte para contato@chstech.dev.br o que ele mostrava e a hora em que apareceu. Se puder, mande uma captura da tela.': 'Seen an inappropriate ad? Tell contato@chstech.dev.br what it showed and when it appeared. A screenshot helps, if you have one.',
+  'Escrever e-mail': 'Write email',
+  'Anúncio impróprio no CapiHard': 'Inappropriate ad in CapiHard',
+  'Sem vídeo agora: esta ajuda é por nossa conta.':
+      'No video right now: this help is on us.',
 };
 
 const Map<String, String> esGeral = {
@@ -245,9 +250,10 @@ const Map<String, String> esGeral = {
   'A Capi-fantasma foi embora': 'La Capi fantasma se fue',
   'A compra não foi concluída. Nada foi cobrado.':
       'La compra no se completó. No se cobró nada.',
-  'A loja do celular não respondeu. Os preços abaixo são de referência.': 'La tienda del teléfono no respondió. Los precios de abajo son de referencia.',
-  'A loja do celular não respondeu. Tente de novo daqui a pouco.':
-      'La tienda del teléfono no respondió. Inténtalo de nuevo en un momento.',
+  'Os preços abaixo são de referência.':
+      'Los precios de abajo son de referencia.',
+  'A loja não respondeu. Tente de novo daqui a pouco.':
+      'La tienda no respondió. Inténtalo de nuevo en un momento.',
   'A água salva': 'El agua te salva',
   'Acaba o anúncio de intervalo entre as fases.':
       'Se acaban los anuncios de pausa entre niveles.',
@@ -266,7 +272,7 @@ const Map<String, String> esGeral = {
   'Apagar progresso?': '¿Borrar el progreso?',
   'Arrastar': 'Arrastrar',
   'Arraste o dedo aqui': 'Arrastra el dedo aquí',
-  'As compras passam pela Google Play ou pela App Store; nós não recebemos os dados do seu pagamento.': 'Las compras pasan por Google Play o la App Store; nosotros no recibimos los datos de tu pago.',
+  'As compras passam pela loja de apps do seu aparelho; nós não recebemos os dados do seu pagamento.': 'Las compras pasan por la tienda de apps de tu dispositivo; nosotros no recibimos los datos de tu pago.',
   'Assistir anúncio': 'Ver anuncio',
   'Ativa': 'Activa',
   'Boia': 'Flotador',
@@ -305,7 +311,7 @@ const Map<String, String> esGeral = {
   'Dourada': 'Dorada',
   'Duzentas fases. A capivara nem suou.':
       'Doscientos niveles. La capibara ni sudó.',
-  'Dúvidas: contato@chstech.dev.br': 'Dudas: contato@chstech.dev.br',
+  'Você pode mudar de ideia quando quiser: desligue as estatísticas em Ajustes → Estatísticas de uso e, onde houver, reveja o consentimento em Ajustes → Privacidade dos anúncios. Para pedir a exclusão de dados ou tirar dúvidas, escreva para contato@chstech.dev.br': 'Puedes cambiar de idea cuando quieras: desactiva las estadísticas en Ajustes → Estadísticas de uso y, donde exista, revisa tu consentimiento en Ajustes → Privacidad de los anuncios. Para pedir la eliminación de datos o hacer una consulta, escribe a contato@chstech.dev.br',
   'Encoste e incline': 'Toca e inclina',
   'Encoste o dedo e incline': 'Toca y mueve el dedo',
   'Encoste o dedo em qualquer lugar da tela e incline: a Capi anda para onde você inclinar.': 'Toca cualquier parte de la pantalla y mueve el dedo: la Capi camina hacia donde lo muevas.',
@@ -355,11 +361,11 @@ const Map<String, String> esGeral = {
   'Noturna': 'Nocturna',
   'Não': 'No',
   'Não deu para consultar suas compras agora. Confira a conexão e tente de novo.': 'No se pudieron consultar tus compras ahora. Revisa la conexión e inténtalo de nuevo.',
-  'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem localização.': 'CapiHard está hecho por CHS CONSULTORIA LTDA (CHS TECH). No pedimos registro, nombre, correo ni ubicación.',
+  'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem acesso à sua localização. O jogo não é dirigido a menores de 13 anos.': 'CapiHard está hecho por CHS CONSULTORIA LTDA (CHS TECH). No pedimos registro, nombre, correo ni acceso a tu ubicación. El juego no está dirigido a menores de 13 años.',
   'O brejo foi vencido!': '¡El pantano fue vencido!',
   'O chefe não pode ser pulado': 'El jefe no se puede saltar',
   'OK': 'OK',
-  'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. O AdMob pode coletar dados do aparelho para mostrar e medir os anúncios, conforme a política do Google.': 'Los anuncios son de Google AdMob. En Europa, Google pide tu consentimiento antes; en iPhone los anuncios no son personalizados y el juego no te rastrea. AdMob puede recopilar datos del dispositivo para mostrar y medir los anuncios, según la política de Google.',
+  'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. Para mostrar e medir os anúncios e evitar fraudes, o AdMob pode coletar identificadores do aparelho, a localização aproximada pelo endereço IP, as interações com o jogo e os anúncios e dados de falhas e desempenho. O Google trata e guarda esses dados conforme a política dele: policies.google.com/privacy': 'Los anuncios son de Google AdMob. En Europa, Google pide tu consentimiento antes; en iPhone los anuncios no son personalizados y el juego no te rastrea. Para mostrar y medir los anuncios y evitar fraudes, AdMob puede recopilar identificadores del dispositivo, la ubicación aproximada por la dirección IP, las interacciones con el juego y los anuncios y datos de fallos y rendimiento. Google trata y conserva esos datos según su política: policies.google.com/privacy',
   'Os espinhos andam a 75% da velocidade por 3 tentativas.':
       'Las espinas se mueven al 75% de velocidad durante 3 intentos.',
   'Os visuais Noturna e Dourada.': 'Los aspectos Nocturna y Dorada.',
@@ -392,7 +398,7 @@ const Map<String, String> esGeral = {
   'Sem anúncios: o intervalo não aparece; as ajudas são grátis {n} vezes por dia, depois por anúncio.': 'Sin anuncios: no hay anuncios de pausa; las ayudas son gratis {n} veces al día, después con un anuncio.',
   'Sem morrer!': '¡Sin morir!',
   'Sensibilidade do arrasto': 'Sensibilidad del arrastre',
-  'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho.': 'Tu progreso, tus naranjas y tus ajustes se guardan solo en este dispositivo.',
+  'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho, até você usar Ajustes → Apagar progresso ou remover o jogo.': 'Tu progreso, tus naranjas y tus ajustes se guardan solo en este dispositivo, hasta que uses Ajustes → Borrar progreso o elimines el juego.',
   'Siga a Capi-fantasma': 'Sigue a la Capi fantasma',
   'Siga a Capi-fantasma ({n} tentativa)':
       'Sigue a la Capi fantasma ({n} intento)',
@@ -475,5 +481,12 @@ const Map<String, String> esGeral = {
   'Estatísticas de uso': 'Estadísticas de uso',
   'Anônimas: ajudam a achar as fases em que as pessoas travam.':
       'Anónimas: ayudan a encontrar los niveles donde la gente se atasca.',
-  'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.': 'Google Firebase Analytics registra de forma anónima cómo se usa el juego (niveles, muertes, ayudas, pantallas abiertas, modelo del dispositivo y país), para saber qué mejorar. No sirve para personalizar anuncios. Puedes desactivarlo en Ajustes → Estadísticas de uso.',
+  'O Google Firebase Analytics registra, sem identificar você pelo nome, como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Esses registros ficam guardados por no máximo 14 meses.': 'Google Firebase Analytics registra, sin identificarte por tu nombre, cómo se usa el juego (niveles, muertes, ayudas, pantallas abiertas, modelo del dispositivo y país), para saber qué mejorar. No sirve para personalizar anuncios. Estos registros se conservan 14 meses como máximo.',
+  'A loja não respondeu.': 'La tienda no respondió.',
+  'Denunciar um anúncio': 'Denunciar un anuncio',
+  'Viu um anúncio impróprio? Conte para contato@chstech.dev.br o que ele mostrava e a hora em que apareceu. Se puder, mande uma captura da tela.': '¿Viste un anuncio inapropiado? Cuéntale a contato@chstech.dev.br qué mostraba y a qué hora apareció. Si puedes, envía una captura de pantalla.',
+  'Escrever e-mail': 'Escribir correo',
+  'Anúncio impróprio no CapiHard': 'Anuncio inapropiado en CapiHard',
+  'Sem vídeo agora: esta ajuda é por nossa conta.':
+      'Sin video ahora: esta ayuda corre por nuestra cuenta.',
 };

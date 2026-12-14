@@ -45,22 +45,48 @@ COMPRAS = {
 }
 
 NOTA_COMPRA = (
-    "Main menu -> Store (Loja). Both one-time purchases are listed on that screen, "
+    "Main menu > Store (tap Skip on the introduction first). Both one-time purchases are listed on that screen, "
     "with Restore purchases right below the title. Restore is also in Settings."
 )
-NOTAS = """CapiHard is an original dodge game: 200 levels, no account, no login.
+NOTAS = """Thank you for reviewing CapiHard. No account, login or setup is needed.
 
-In-app purchases (one-time, non-consumable): "No Ads" and "Capi Pro".
-Where: main menu -> Store (button "Loja" in Portuguese). "Restore purchases" is at the top of the Store and also in Settings (Ajustes).
+HOW TO REACH EVERYTHING (the app follows the device language; change it in Settings > Language)
+1. First launch opens a 4-card introduction. Tap "Skip" (top right). The main menu opens.
+2. Tap "Play". Touch anywhere, tilt your finger, and Capi walks that way. Avoid the spikes, reach the water at the top. Dying is part of the game: Capi comes right back.
+3. "Worlds" lists the 10 worlds; "Looks" has Capi's outfits.
 
-Language: Settings (Ajustes) -> Language (Idioma): Portuguese, English or Spanish.
+IN-APP PURCHASES (two, one-time, non-consumable)
+Main menu > "Store". Both are on that screen from the first launch, on iPhone and iPad:
+- "No Ads": no ads between levels and 3 free helps a day.
+- "Capi Pro": no ads, unlimited help, and the Night and Golden looks.
+If the App Store doesn't answer, the items stay listed and "Try again" asks for them again.
 
-Ads: Google AdMob, never during play. A break ad may show after every 3 cleared levels (after the first 5 levels and 10 minutes). Rewarded ads are optional and unlock help after 8 deaths on the same level. Ads are non-personalized on iOS and the app does not track users, so there is no App Tracking Transparency prompt.
+RESTORE PURCHASES
+"Restore purchases" is right under the Store title and also in Settings > Purchases. It calls StoreKit AppStore.sync() (the system may ask to sign in) and shows the result in a window on top. Nothing is restored automatically at launch.
 
-Usage statistics (Firebase Analytics) are anonymous and can be turned off in Settings.
+ADS (Google AdMob)
+Never during play. A break ad may show after every 3 cleared levels, only after the first 5 levels and 10 minutes. Rewarded ads are optional: after 8 deaths on a level the "Help" button appears. While the app is not published AdMob may have no ad to show; then the help is given for free (3 a day). Inappropriate ads can be reported in Settings > Report an ad. Ads are non-personalized on iOS and the app does not track users, so there is no App Tracking Transparency prompt.
+
+ORIGINAL GAME
+CapiHard was designed and written from scratch by our small studio (CHS TECH). It is not a template, a reskin or purchased source code. Capi is our own character. The 200 levels come from our own level generator, and every one was beaten by our own solver before shipping; its recorded path is what the player sees as the "ghost Capi" help. Each world has its own hazard and a boss level; in the Gator world, one chases the player. Our other games are a block puzzle, a logic puzzle and a one-touch cave flyer, each with its own gameplay and code.
+
+PURPOSE AND AUDIENCE
+A short-session skill game for teens and adults (13+): read the rhythm, find the gap, go.
+
+EXTERNAL SERVICES
+Google AdMob (ads) and Firebase Analytics (usage statistics, can be turned off in Settings). No authentication, payment processor or AI service at runtime. Progress stays on the device.
+
+REGIONS
+The app works the same in every region, in English, Portuguese and Spanish. It is not in a regulated industry.
 """
 
+# Países onde o jogo não sai: a China exige uma licença própria para jogos.
+FORA = ["CHN"]
+
 IDADE = {
+    # 13+, como na Play e como o teto dos anúncios (a regra 2.5.18 pede
+    # anúncios adequados à idade do app).
+    "ageRatingOverrideV2": "THIRTEEN_PLUS",
     "advertising": True,
     "gambling": False,
     "lootBox": False,
@@ -272,7 +298,10 @@ def preco_e_paises(app):
                 for t in territorios
             ],
         )
-    print("preço (grátis) e países: ok")
+    for t in _api("GET", f"/v2/appAvailabilities/{app}/territoryAvailabilities?include=territory&limit=200")["data"]:
+        if t["relationships"]["territory"]["data"]["id"] in FORA and t["attributes"]["available"]:
+            mudar("territoryAvailabilities", t["id"], {"available": False})
+    print("preço (grátis) e países (fora:", ", ".join(FORA) + "): ok")
     return territorios
 
 
@@ -344,6 +373,8 @@ def compras(app, territorios):
 
 
 def main():
+    if len(NOTAS) > 4000:
+        sys.exit(f"notas da revisão com {len(NOTAS)} caracteres (o limite é 4.000)")
     for lingua in IDIOMAS.values():
         ler(lingua)
         for aparelho in TELAS.values():

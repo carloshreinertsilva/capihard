@@ -10,6 +10,7 @@ para saber onde as pessoas travam e se elas voltam. O jogador desliga em
 | `introducao_fim` | terminou ou pulou a introdução da primeira vez | `passo` (cartão em que estava), `success` (1 = viu até o fim) |
 | `level_start` | começou uma fase | `level` (1 a 200) |
 | `level_end` | a fase terminou | `level`, `success`, `fim` (`venceu`, `pulou`, `recomecou`, `saiu`), `ajuda` (1/0), `mortes`, `seconds` |
+| `ajuda_cortesia` | ajuda dada de graça porque não havia vídeo (3 por dia) | — |
 | `ajuda_oferta` | uma ajuda foi liberada (8, 15, 25, 40 mortes) | `ajuda`, `level` |
 | `ajuda_uso` | usou uma ajuda | `ajuda`, `level` |
 | `reward_ad` | pediu um vídeo com recompensa | `onde` (`ajuda`, `dobrar_laranjas`), `success` (viu até o fim) |

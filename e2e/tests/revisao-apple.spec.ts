@@ -50,3 +50,16 @@ test('revisão da Apple: a Ajuda aparece e funciona numa fase', async ({ page })
   await tocar(page, 'Get the reward');
   await esperar(page, (e) => e.fantasma === 3, 'Capi-fantasma');
 });
+
+test('revisão da Apple: iPad deitado, da abertura às compras e à partida', async ({ page }) => {
+  await page.setViewportSize({ width: 1376, height: 1032 });
+  await abrir(page);
+  await tocar(page, 'Skip intro');
+  await tocar(page, 'Store');
+  for (const nome of ['Restore purchases', /^Buy No Ads for /, /^Buy Capi Pro for /]) {
+    await expect(page.getByRole('button', { name: nome })).toBeInViewport({ ratio: 1 });
+  }
+  await tocar(page, 'Back');
+  await tocar(page, /^Play/);
+  await esperar(page, (e) => e.tela === 'partida', 'partida');
+});

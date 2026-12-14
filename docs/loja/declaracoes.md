@@ -49,3 +49,17 @@ Rastreamento: não (anúncios não personalizados). Nada é vinculado à identid
 O resto da ficha (textos, capturas, compras, classificação, preço e notas) é
 gravado por `tool/asc_ficha.py` (Actions → "iOS: TestFlight" → gravar-ficha).
 A versão fica com lançamento **manual**: aprovada, só sai com o OK do Carlos.
+
+## App Store: lições das recusas anteriores (14/12/2026)
+
+| Recusa | Como o CapiHard responde |
+|---|---|
+| 4.3(a), app parecido com outros (CapiBlocks) | notas da revisão contam a origem do jogo; ficha abre com o que ele tem de próprio |
+| 2.1(b), compras não encontradas, duas vezes (CapiBlocks) | "Pular" na introdução, Loja no menu, itens à vista mesmo sem resposta da App Store, espera com limite (`test/loja_sem_resposta_test.dart`) |
+| 3.1.1, Restaurar compras (CapiBlocks) | botão na Loja e nos Ajustes, `AppStore.sync()`, resultado numa janela por cima |
+| 2.1, informações pedidas (Wisp) | as respostas já vão nas notas; falta o **vídeo num iPhone de verdade**, no campo Anexo |
+
+Também conferido: nenhum texto cita outra plataforma (2.3.10), classificação
+13+ como o teto dos anúncios e "Denunciar um anúncio" nos Ajustes (2.5.18),
+política com prazos e exclusão de dados (5.1.1), iPad em pé e deitado, e a
+China fora da lista de países (exige licença própria para jogos).

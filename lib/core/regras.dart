@@ -10,6 +10,7 @@ class RegrasAnuncio {
     this.carenciaTempo = const Duration(minutes: 10),
     this.faseSofrida = 30,
     this.ajudasGratisPorDia = 3,
+    this.cortesiasPorDia = 3,
   });
 
   /// Um intervalo a cada tantas fases vencidas.
@@ -29,6 +30,9 @@ class RegrasAnuncio {
 
   /// Quem comprou "Sem anúncios" usa tantas ajudas grátis por dia.
   final int ajudasGratisPorDia;
+
+  /// Sem vídeo para mostrar, tantas ajudas por dia saem de graça.
+  final int cortesiasPorDia;
 
   /// Pode mostrar o intervalo agora, ao tocar em "Próxima" depois de vencer?
   /// Nunca depois de uma morte nem ao sair para o menu: a tela só pergunta

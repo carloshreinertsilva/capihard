@@ -224,6 +224,10 @@ void _ligarPonte(PonteDeTestes ponte, Jogo jogo) {
       jogo.salvar();
       return true;
     },
+    'semVideo': (a) {
+      anuncios.semVideo = a! as bool;
+      return true;
+    },
     'adiantarRelogio': (a) {
       adiantar += Duration(seconds: (a! as num).toInt());
       return true;

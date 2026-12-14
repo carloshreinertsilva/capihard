@@ -86,7 +86,26 @@ class Jogo extends ChangeNotifier {
       await salvar();
       return true;
     }
-    return recompensado(context, rotulo, onde: 'ajuda');
+    final cortesia =
+        progresso.cortesiasRestantes(hoje, regras.cortesiasPorDia) > 0;
+    final ok = await recompensado(
+      context,
+      rotulo,
+      onde: 'ajuda',
+      avisar: !cortesia,
+    );
+    if (ok || !cortesia || !anuncios.faltouVideo) return ok;
+    // Não há vídeo para mostrar: a ajuda sai de graça, algumas vezes por dia.
+    progresso.cortesiasUsadas++;
+    await salvar();
+    Estatisticas.evento('ajuda_cortesia');
+    if (context.mounted) {
+      await _recado(
+        context,
+        tr('Sem vídeo agora: esta ajuda é por nossa conta.'),
+      );
+    }
+    return true;
   }
 
   /// Anúncio recompensado (também zera a contagem do intervalo).
@@ -94,15 +113,35 @@ class Jogo extends ChangeNotifier {
     BuildContext context,
     String rotulo, {
     required String onde,
+    bool avisar = true,
   }) async {
     final ok = await anuncios.recompensado(context, rotulo);
     Estatisticas.evento('reward_ad', {'onde': onde, 'success': ok});
     if (ok) {
       progresso.anuncioVisto(relogio());
       await salvar();
+    } else if (avisar && anuncios.faltouVideo && context.mounted) {
+      await _recado(
+        context,
+        tr('Nenhum vídeo disponível agora. Tente de novo daqui a pouco.'),
+      );
     }
     return ok;
   }
+
+  static Future<void> _recado(BuildContext context, String texto) =>
+      showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(texto),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(tr('OK')),
+            ),
+          ],
+        ),
+      );
 
   /// O intervalo pode passar agora, depois de uma fase com [mortesNaFase]?
   bool podeIntervalo(int mortesNaFase) =>

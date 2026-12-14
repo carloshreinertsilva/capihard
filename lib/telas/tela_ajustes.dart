@@ -180,6 +180,14 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
         ],
         _rotulo(tr('Anúncios')),
         texto(jogo.situacaoAnuncios(), tamanho: 14, opacidade: .8),
+        if (jogo.anuncios.temAnuncios) ...[
+          const SizedBox(height: 8),
+          BotaoLeve(
+            tr('Denunciar um anúncio'),
+            icone: Icons.flag_outlined,
+            aoTocar: () => _denunciarAnuncio(context, jogo),
+          ),
+        ],
         if (jogo.anuncios.privacidadeNecessaria) ...[
           const SizedBox(height: 8),
           BotaoLeve(
@@ -273,6 +281,34 @@ class _TelaAjustesState extends State<TelaAjustes> with TelaComNome {
   }
 }
 
+/// Como avisar de um anúncio impróprio (a Apple exige esse caminho de quem
+/// tem anúncios). O endereço fica à vista mesmo sem app de e-mail.
+Future<void> _denunciarAnuncio(
+  BuildContext context,
+  Jogo jogo,
+) => showDialog<void>(
+  context: context,
+  builder: (c) => AlertDialog(
+    title: Text(tr('Denunciar um anúncio')),
+    content: Text(
+      tr(
+        'Viu um anúncio impróprio? Conte para contato@chstech.dev.br o que ele mostrava e a hora em que apareceu. Se puder, mande uma captura da tela.',
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('Fechar'))),
+      FilledButton(
+        onPressed: () => jogo.abrirLink(
+          Uri.parse(
+            'mailto:contato@chstech.dev.br?subject=${Uri.encodeComponent(tr('Anúncio impróprio no CapiHard'))}',
+          ),
+        ),
+        child: Text(tr('Escrever e-mail')),
+      ),
+    ],
+  ),
+);
+
 /// A política de privacidade, dentro do jogo (também publicada no site).
 class TelaPrivacidade extends StatefulWidget {
   const TelaPrivacidade({super.key});
@@ -291,21 +327,23 @@ class _TelaPrivacidadeState extends State<TelaPrivacidade> with TelaComNome {
     filhos: [
       for (final p in [
         tr(
-          'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem localização.',
+          'O CapiHard é feito pela CHS CONSULTORIA LTDA (CHS TECH). Não pedimos cadastro, nome, e-mail nem acesso à sua localização. O jogo não é dirigido a menores de 13 anos.',
         ),
         tr(
-          'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho.',
+          'Seu progresso, suas laranjas e seus ajustes ficam guardados só neste aparelho, até você usar Ajustes → Apagar progresso ou remover o jogo.',
         ),
         tr(
-          'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. O AdMob pode coletar dados do aparelho para mostrar e medir os anúncios, conforme a política do Google.',
+          'Os anúncios são do Google AdMob. Na Europa, o Google pede seu consentimento antes; no iPhone os anúncios não são personalizados e o jogo não rastreia você. Para mostrar e medir os anúncios e evitar fraudes, o AdMob pode coletar identificadores do aparelho, a localização aproximada pelo endereço IP, as interações com o jogo e os anúncios e dados de falhas e desempenho. O Google trata e guarda esses dados conforme a política dele: policies.google.com/privacy',
         ),
         tr(
-          'O Google Firebase Analytics registra de forma anônima como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Dá para desligar em Ajustes → Estatísticas de uso.',
+          'O Google Firebase Analytics registra, sem identificar você pelo nome, como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Esses registros ficam guardados por no máximo 14 meses.',
         ),
         tr(
-          'As compras passam pela Google Play ou pela App Store; nós não recebemos os dados do seu pagamento.',
+          'As compras passam pela loja de apps do seu aparelho; nós não recebemos os dados do seu pagamento.',
         ),
-        tr('Dúvidas: contato@chstech.dev.br'),
+        tr(
+          'Você pode mudar de ideia quando quiser: desligue as estatísticas em Ajustes → Estatísticas de uso e, onde houver, reveja o consentimento em Ajustes → Privacidade dos anúncios. Para pedir a exclusão de dados ou tirar dúvidas, escreva para contato@chstech.dev.br',
+        ),
       ]) ...[texto(p, opacidade: .9), const SizedBox(height: 12)],
     ],
   );

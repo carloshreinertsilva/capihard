@@ -66,3 +66,13 @@ test('idioma: inglês e espanhol pelos Ajustes, e a escolha fica', async ({ page
   await tocar(page, 'Idioma: Del teléfono');
   expect((await estado(page)).progresso.idioma).toBeNull();
 });
+
+test('ajustes: denunciar um anúncio mostra o contato e abre o e-mail', async ({ page }) => {
+  await abrirNoMenu(page);
+  await tocar(page, 'Ajustes');
+  await tocar(page, 'Denunciar um anúncio');
+  await expect(page.getByText(/contato@chstech\.dev\.br/)).toBeVisible();
+  await tocar(page, 'Escrever e-mail');
+  expect((await estado(page)).links[0]).toMatch(/^mailto:contato@chstech\.dev\.br\?subject=/);
+  await tocar(page, 'Fechar');
+});

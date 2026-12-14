@@ -41,6 +41,10 @@ class Progresso {
   String gratisDia = '';
   int gratisUsadas = 0;
 
+  /// Ajudas dadas hoje porque não havia vídeo para mostrar.
+  String cortesiaDia = '';
+  int cortesiasUsadas = 0;
+
   final compras = <String>{};
   final visuais = <String>{Visual.classica.name};
   Visual visual = Visual.classica;
@@ -148,6 +152,15 @@ class Progresso {
     return (porDia - gratisUsadas).clamp(0, porDia);
   }
 
+  /// Ajudas sem vídeo que ainda restam hoje.
+  int cortesiasRestantes(String hoje, int porDia) {
+    if (cortesiaDia != hoje) {
+      cortesiaDia = hoje;
+      cortesiasUsadas = 0;
+    }
+    return (porDia - cortesiasUsadas).clamp(0, porDia);
+  }
+
   /// Um anúncio de tela cheia acabou de passar (intervalo ou recompensado).
   void anuncioVisto(DateTime agora) {
     desdeAnuncio = 0;
@@ -193,6 +206,8 @@ class Progresso {
     'tempoJogo': tempoJogo,
     'gratisDia': gratisDia,
     'gratisUsadas': gratisUsadas,
+    'cortesiaDia': cortesiaDia,
+    'cortesiasUsadas': cortesiasUsadas,
     'compras': compras.toList(),
     'visuais': visuais.toList(),
     'visual': visual.name,
@@ -265,6 +280,12 @@ class Progresso {
       });
       campo(() {
         p.gratisUsadas = v('gratisUsadas', 0);
+      });
+      campo(() {
+        p.cortesiaDia = v('cortesiaDia', '');
+      });
+      campo(() {
+        p.cortesiasUsadas = v('cortesiasUsadas', 0);
       });
       campo(() {
         p.compras.addAll(v<List<dynamic>>('compras', []).cast<String>());
