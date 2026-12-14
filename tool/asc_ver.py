@@ -36,10 +36,14 @@ def main():
     for c in _api("GET", f"/apps/{a}/inAppPurchasesV2?limit=20")["data"]:
         t = c["attributes"]
         print("compra", c["id"], t["productId"], t["name"], t["inAppPurchaseType"], t["state"], "nota:", bool(t["reviewNote"]))
+        r = _api("GET", f"/inAppPurchasePriceSchedules/{c['id']}/manualPrices?include=inAppPurchasePricePoint", falhar=False)
+        print("   preço", r and [i["attributes"].get("customerPrice") for i in r.get("included", [])])
+        r = _api("GET", f"/v2/inAppPurchases/{c['id']}/appStoreReviewScreenshot", falhar=False)
+        print("   foto", r and r["data"] and r["data"]["attributes"]["assetDeliveryState"])
         for loc in _api("GET", f"/v2/inAppPurchases/{c['id']}/inAppPurchaseLocalizations")["data"]:
             print("  ", loc["attributes"]["locale"], loc["attributes"]["name"], "|", loc["attributes"]["description"])
     for nome, caminho in (
-        ("preço", f"/apps/{a}/appPriceSchedule/manualPrices?include=appPricePoint"),
+        ("preço", f"/appPriceSchedules/{a}/manualPrices?include=appPricePoint"),
         ("disponível", f"/apps/{a}/appAvailabilityV2"),
         ("países", f"/v2/appAvailabilities/{a}/territoryAvailabilities?limit=200"),
     ):

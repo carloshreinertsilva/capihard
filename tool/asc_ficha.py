@@ -45,13 +45,13 @@ COMPRAS = {
 }
 
 NOTA_COMPRA = (
-    "Main menu -> Shop (Loja). Both one-time purchases are listed on that screen, "
+    "Main menu -> Store (Loja). Both one-time purchases are listed on that screen, "
     "with Restore purchases right below the title. Restore is also in Settings."
 )
 NOTAS = """CapiHard is an original dodge game: 200 levels, no account, no login.
 
 In-app purchases (one-time, non-consumable): "No Ads" and "Capi Pro".
-Where: main menu -> Shop (button "Loja" in Portuguese). "Restore purchases" is at the top of the Shop and also in Settings (Ajustes).
+Where: main menu -> Store (button "Loja" in Portuguese). "Restore purchases" is at the top of the Store and also in Settings (Ajustes).
 
 Language: Settings (Ajustes) -> Language (Idioma): Portuguese, English or Spanish.
 
@@ -102,13 +102,13 @@ def criar(tipo, atributos, relacoes, caminho=None, incluidos=None):
     return _api("POST", caminho or f"/{tipo}", corpo)["data"]
 
 
-def mudar(tipo, id_, atributos=None, relacoes=None):
+def mudar(tipo, id_, atributos=None, relacoes=None, v2=False):
     dados = {"type": tipo, "id": id_}
     if atributos:
         dados["attributes"] = atributos
     if relacoes:
         dados["relationships"] = relacoes
-    return _api("PATCH", f"/{tipo}/{id_}", {"data": dados})
+    return _api("PATCH", f"{'/v2' if v2 else ''}/{tipo}/{id_}", {"data": dados})
 
 
 def por_idioma(caminho):
@@ -225,7 +225,8 @@ def revisao(v):
 
 def preco_e_paises(app):
     territorios = [t["id"] for t in _api("GET", "/territories?limit=200")["data"]]
-    if not _api("GET", f"/apps/{app}/appPriceSchedule", falhar=False):
+    precos = _api("GET", f"/appPriceSchedules/{app}/manualPrices", falhar=False)
+    if not (precos and precos["data"]):
         pontos = _api("GET", f"/apps/{app}/appPricePoints?filter[territory]=BRA&limit=200")["data"]
         gratis = next(p for p in pontos if float(p["attributes"]["customerPrice"]) == 0)["id"]
         criar(
@@ -287,6 +288,7 @@ def compras(app, territorios):
                 {"app": ref("apps", app)},
                 caminho="/v2/inAppPurchases",
             )["id"]
+        mudar("inAppPurchases", i, {"reviewNote": NOTA_COMPRA}, v2=True)
         dono = {"inAppPurchaseV2": ref("inAppPurchases", i)}
         ja = por_idioma(f"/v2/inAppPurchases/{i}/inAppPurchaseLocalizations")
         for idioma, (nome, descricao) in c["textos"].items():
@@ -304,7 +306,8 @@ def compras(app, territorios):
                 },
             )
         agenda = _api("GET", f"/v2/inAppPurchases/{i}/iapPriceSchedule", falhar=False)
-        if not agenda:
+        precos = agenda and _api("GET", f"/inAppPurchasePriceSchedules/{i}/manualPrices", falhar=False)
+        if not (precos and precos["data"]):
             pontos = _api("GET", f"/v2/inAppPurchases/{i}/pricePoints?filter[territory]=BRA&limit=8000")["data"]
             ponto = next((p["id"] for p in pontos if abs(float(p["attributes"]["customerPrice"]) - c["preco"]) < 0.001), None)
             if ponto is None:

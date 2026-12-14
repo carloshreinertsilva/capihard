@@ -1,5 +1,9 @@
-"""Grava a ficha da Google Play (textos, ícone, banner e capturas) como
-rascunho: nada vai para análise nem é publicado.
+"""Grava a ficha da Google Play (textos, ícone, banner e capturas), sem mandar
+para análise.
+
+Enquanto o app não tiver mudanças recusadas ou pendentes, a Play recusa esse
+modo ("Changes are sent for review automatically") e o script para sem gravar
+nada: aí a ficha é preenchida e salva à mão no Play Console (14/12/2026).
 
     python3 tool/play_ficha.py            # só confere os arquivos
     python3 tool/play_ficha.py --gravar   # grava no Play Console
