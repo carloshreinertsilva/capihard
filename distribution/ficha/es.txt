@@ -1,6 +1,9 @@
 Nome: CapiHard
 Subtítulo: Esquiva o muere con la Capi
-Descrição curta: Esquiva espinas, toma naranjas y llega al agua. Vas a morir mucho.
+Título na Play: CapiHard: esquiva o muere
+Descrição curta: Esquiva espinas, huye del yacaré y llega al agua. Vas a morir mucho.
+Palavras-chave (App Store): espinas,reflejos,capibara,habilidad,obstáculos,laberinto,desafío,niveles,jefe,acción,carpincho
+Texto promocional (App Store): 200 niveles cortos, 10 jefes y un yacaré que no te suelta. ¿Moriste? La Capi vuelve al instante. ¿Podrás pasar sin morir?
 
 Descrição completa:
 
@@ -10,7 +13,7 @@ Vas a morir mucho, y está bien: la Capi vuelve al instante en el último punto 
 
 • 200 niveles en 10 mundos, cada uno con un jefe.
 • Cada nivel fue superado por un robot antes de llegar a ti.
-• Joystick flotante: toca en cualquier lugar e inclina. ¿Prefieres arrastrar? También está.
+• Joystick flotante: toca en cualquier lugar y tira hacia donde quieras ir. ¿Prefieres arrastrar? También está.
 • El agua guarda tu punto: si mueres, la Capi vuelve al instante.
 • Supera un nivel sin morir y gana la naranja dorada.
 • ¿Atascado? La ayuda llega de a poco: el camino de la Capi fantasma, un flotador, cámara lenta y, al final, saltar el nivel.

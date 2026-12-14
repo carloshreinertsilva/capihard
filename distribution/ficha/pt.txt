@@ -1,6 +1,9 @@
 Nome: CapiHard
 Subtítulo: Jogo de desviar com a Capi
-Descrição curta: Desvie dos espinhos, pegue as laranjas e chegue à água. Vai morrer muito.
+Título na Play: CapiHard: jogo de desviar
+Descrição curta: Desvie dos espinhos, fuja do jacaré e chegue à água. Vai morrer muito.
+Palavras-chave (App Store): desviar,espinhos,reflexo,capivara,habilidade,obstáculos,labirinto,desafio,fases,chefe,ação,arcade
+Texto promocional (App Store): 200 fases curtas, 10 chefes e um jacaré que não larga do seu pé. Morreu? A Capi volta na hora. Será que você passa sem morrer?
 
 Descrição completa:
 
@@ -10,7 +13,7 @@ Vai morrer muitas vezes, e tudo bem: a Capi renasce na hora, no último ponto de
 
 • 200 fases em 10 mundos, cada mundo com um chefe.
 • Toda fase foi vencida por um robô antes de chegar a você.
-• Joystick flutuante: encoste em qualquer lugar e incline. Prefere arrastar? Também tem.
+• Joystick flutuante: encoste em qualquer lugar e puxe para onde quer ir. Prefere arrastar? Também tem.
 • A água salva o ponto: morreu, a Capi volta na hora.
 • Passe sem morrer e ganhe a laranja dourada.
 • Empacou? A Ajuda chega aos poucos: o caminho da Capi-fantasma, uma boia, a lentidão e, por fim, pular a fase.

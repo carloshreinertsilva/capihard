@@ -37,8 +37,5 @@ antes do Dart e, sem o `google_app_id` ali, se desliga sem avisar. O teste
 
 ## Formulários das lojas
 
-- **Play → Segurança dos dados:** Interações no app, Diagnóstico e IDs do
-  dispositivo, coletados para **análise**; a coleta é opcional (Ajustes).
-- **App Store → Privacidade do app:** Dados de uso (interação com o produto) e
-  Identificadores (ID do dispositivo), para **análise**, sem vínculo com a
-  identidade e sem rastreamento.
+Veja `docs/loja/declaracoes.md`: lá as estatísticas já estão somadas ao que o
+AdMob coleta.

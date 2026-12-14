@@ -44,18 +44,30 @@ def _token():
     )
 
 
-def _api(metodo, caminho, corpo=None):
-    req = urllib.request.Request(
-        API + caminho,
-        method=metodo,
-        data=json.dumps(corpo).encode() if corpo is not None else None,
-        headers={"Authorization": "Bearer " + _token(), "Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req) as r:
-            texto = r.read()
-    except urllib.error.HTTPError as e:
-        sys.exit(f"App Store Connect: {metodo} {caminho}: {e.code} {e.read().decode()}")
+def _api(metodo, caminho, corpo=None, falhar=True):
+    """Chama a API. Caminho com /v2/ usa a versão 2; falhar=False devolve
+    None num erro, em vez de parar."""
+    base = API[: -len("/v1")] if caminho.startswith("/v2/") else API
+    for tentativa in range(4):
+        req = urllib.request.Request(
+            base + caminho,
+            method=metodo,
+            data=json.dumps(corpo).encode() if corpo is not None else None,
+            headers={"Authorization": "Bearer " + _token(), "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req) as r:
+                texto = r.read()
+            break
+        except urllib.error.HTTPError as e:
+            # A Apple às vezes responde 401 ou 5xx sem motivo: tenta de novo.
+            # POST não se repete em 5xx, para não criar duas vezes.
+            if tentativa < 3 and (e.code in (401, 429) or (e.code >= 500 and metodo != "POST")):
+                time.sleep(3 * (tentativa + 1))
+                continue
+            if not falhar:
+                return None
+            sys.exit(f"App Store Connect: {metodo} {caminho}: {e.code} {e.read().decode()}")
     return json.loads(texto) if texto else None
 
 
