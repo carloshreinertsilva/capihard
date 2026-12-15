@@ -229,12 +229,12 @@ class AdMob extends ServicoAnuncios {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        fechou.complete(true);
+        if (!fechou.isCompleted) fechou.complete(true);
         _carregarInt();
       },
       onAdFailedToShowFullScreenContent: (ad, _) {
         ad.dispose();
-        fechou.complete(false);
+        if (!fechou.isCompleted) fechou.complete(false);
         _carregarInt();
       },
     );

@@ -22,6 +22,15 @@ import 'telas_menu.dart';
 
 enum _Camada { nenhuma, pausa, ajuda, vitoria }
 
+/// O app está indo para o segundo plano (e não voltando dele)? Na ida os
+/// estados vêm nesta ordem: resumed, inactive, hidden, paused; na volta, ao
+/// contrário.
+@visibleForTesting
+bool saindoDaTela(AppLifecycleState antes, AppLifecycleState agora) =>
+    agora != AppLifecycleState.detached &&
+    agora != AppLifecycleState.resumed &&
+    agora.index > antes.index;
+
 /// A partida: a fase desenhada, o joystick flutuante (ou o arrasto) e o
 /// placar de cima. Pausa, ajuda e vitória aparecem por cima.
 class TelaPartida extends StatefulWidget {
@@ -115,6 +124,10 @@ class _TelaPartidaState extends State<TelaPartida>
   @override
   void dispose() {
     _contarFim('saiu');
+    // As mortes e o tempo desde a última gravação (quem sai pela pausa não
+    // passa por nenhuma outra).
+    _guardar();
+    _dica?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     jogo.musica.sairDaPartida();
     _ticker.dispose();
@@ -128,13 +141,35 @@ class _TelaPartidaState extends State<TelaPartida>
     super.dispose();
   }
 
+  /// O último estado do app que esta tela viu.
+  AppLifecycleState _estadoDoApp =
+      WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed &&
-        _camada == _Camada.nenhuma &&
-        !p.vencida) {
-      _pausar();
-    }
+    // Só conta a ida para o segundo plano (resumed → inactive → hidden →
+    // paused). Na volta o app passa pelos mesmos estados ao contrário: se um
+    // anúncio acabou de fechar e a fase seguinte (ou a ajuda) já começou,
+    // esses estados de passagem não podem pausar a partida de novo.
+    final saindo = saindoDaTela(_estadoDoApp, state);
+    _estadoDoApp = state;
+    if (!saindo) return;
+    // O sistema pode fechar o jogo enquanto ele está fora da tela: as mortes
+    // e o tempo desta fase ficam guardados já.
+    _guardar();
+    if (_camada == _Camada.nenhuma && !p.vencida) _pausar();
+  }
+
+  /// Grava o progresso sem avisar as outras telas (serve também ao sair,
+  /// quando a árvore de telas está sendo desmontada).
+  void _guardar() {
+    unawaited(() async {
+      try {
+        await jogo.armazem?.gravar(jogo.progresso);
+      } catch (_) {
+        // Fica para a próxima gravação.
+      }
+    }());
   }
 
   /// Uma fase começou e ainda não contou como terminou.
@@ -460,6 +495,34 @@ class _TelaPartidaState extends State<TelaPartida>
     setState(() => _carregar(indice + 1));
   }
 
+  // A dica de baixo da fase é pintada a cada quadro: o texto só é medido de
+  // novo quando muda (ou a largura).
+  TextPainter? _dica;
+  String? _dicaTexto;
+  double _dicaLargura = 0;
+
+  TextPainter _textoDaDica(String texto, double largura) {
+    final pronta = _dica;
+    if (pronta != null && texto == _dicaTexto && largura == _dicaLargura) {
+      return pronta;
+    }
+    pronta?.dispose();
+    _dicaTexto = texto;
+    _dicaLargura = largura;
+    return _dica = TextPainter(
+      text: TextSpan(
+        text: texto,
+        style: kEstiloBase.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: Colors.white.withValues(alpha: .3),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: largura);
+  }
+
   Map<String, Object?> _estadoParaTestes() {
     final (jx, jy) = _vetor();
     return {
@@ -573,9 +636,13 @@ class _TelaPartidaState extends State<TelaPartida>
                                 label: tr(
                                   'Área do jogo: encoste o dedo e incline para mover a Capi',
                                 ),
-                                child: CustomPaint(
-                                  painter: _PinturaArea(this, abaixo),
-                                  size: Size.infinite,
+                                // A fase repinta a cada quadro; o placar e
+                                // os avisos por cima, não.
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: _PinturaArea(this, abaixo),
+                                    size: Size.infinite,
+                                  ),
                                 ),
                               ),
                             ),
@@ -960,18 +1027,7 @@ class _PinturaArea extends CustomPainter {
           : joy
           ? tr('Encoste o dedo e incline')
           : tr('Arraste o dedo aqui');
-      final tp = TextPainter(
-        text: TextSpan(
-          text: dica,
-          style: kEstiloBase.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: .3),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        textAlign: TextAlign.center,
-      )..layout(maxWidth: size.width - 20);
+      final tp = s._textoDaDica(dica, size.width - 20);
       tp.paint(
         c,
         Offset((size.width - tp.width) / 2, 4 + h + abaixo / 2 - tp.height / 2),
