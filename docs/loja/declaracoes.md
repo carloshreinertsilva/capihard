@@ -40,15 +40,24 @@ Rastreamento: não (anúncios não personalizados). Nada é vinculado à identid
 
 | Dado | Para quê |
 |---|---|
-| Localização aproximada | Publicidade de terceiros |
+| Localização aproximada | Publicidade de terceiros, análise |
 | ID do dispositivo | Publicidade de terceiros, análise |
+| Histórico de compras | Análise (o Firebase registra as compras sozinho) |
 | Interação com o produto | Publicidade de terceiros, análise |
 | Dados de publicidade | Publicidade de terceiros, análise |
 | Dados de falhas, desempenho e outros diagnósticos | Publicidade de terceiros, análise |
 
+Publicado na App Store Connect em 15/12/2026, com o OK do Carlos. Na classificação indicativa,
+as duas perguntas novas (compartilhamento de localização e encontros) estão
+respondidas com "não"; o app continua 13+.
+
 O resto da ficha (textos, capturas, compras, classificação, preço e notas) é
 gravado por `tool/asc_ficha.py` (Actions → "iOS: TestFlight" → gravar-ficha).
 A versão fica com lançamento **manual**: aprovada, só sai com o OK do Carlos.
+
+**No dia do envio:** as compras "Capi Pro" e "Sem anúncios" precisam ir no mesmo
+envio da versão. Depois de "Adicionar para revisão", conferir que os três itens
+estão na lista antes de enviar.
 
 ## App Store: lições das recusas anteriores (14/12/2026)
 
