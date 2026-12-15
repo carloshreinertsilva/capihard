@@ -339,7 +339,7 @@ class _TelaPrivacidadeState extends State<TelaPrivacidade> with TelaComNome {
           'O Google Firebase Analytics registra, sem identificar você pelo nome, como o jogo é usado (fases, mortes, ajudas, telas abertas, modelo do aparelho e país), para sabermos o que melhorar. Isso não serve para personalizar anúncios. Esses registros ficam guardados por no máximo 14 meses.',
         ),
         tr(
-          'As compras passam pela loja de apps do seu aparelho; nós não recebemos os dados do seu pagamento.',
+          'As compras passam pela loja de apps do seu aparelho; nós não recebemos os dados do seu pagamento. O Firebase Analytics registra que uma compra foi feita (produto e valor), só para estatística e sem identificar você pelo nome.',
         ),
         tr(
           'Você pode mudar de ideia quando quiser: desligue as estatísticas em Ajustes → Estatísticas de uso e, onde houver, reveja o consentimento em Ajustes → Privacidade dos anúncios. Para pedir a exclusão de dados ou tirar dúvidas, escreva para contato@chstech.dev.br',
