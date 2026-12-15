@@ -40,6 +40,11 @@ Path _estrela(int k, double ro, double ri) {
   return p..close();
 }
 
+// Os contornos do espinho e do jacaré são sempre os mesmos: feitos uma vez,
+// e não a cada espinho de cada quadro.
+final Path _estrelaDoEspinho = _estrela(8, 11.5, 7.5);
+final Path _estrelaDoJacare = _estrela(9, 15, 11);
+
 /// A capivara, com o visual escolhido. [b]: balanço do passo; [f]: 1 ou -1.
 void desenharCapi(
   Canvas c,
@@ -251,7 +256,7 @@ void desenharEspinho(
   c.translate(x, y);
   c.rotate(ang);
   c.scale(escala);
-  final e = _estrela(8, 11.5, 7.5);
+  final e = _estrelaDoEspinho;
   c.drawPath(e, _p(Cores.espinho));
   c.drawPath(e, _traco(const Color(0xFF2A0D1A), 2.5));
   c.drawCircle(
@@ -274,7 +279,7 @@ void desenharJacare(
 }) {
   c.save();
   c.translate(x, y);
-  final e = _estrela(9, 15, 11);
+  final e = _estrelaDoJacare;
   c.save();
   if (!dormindo) c.rotate(giro);
   c.drawPath(

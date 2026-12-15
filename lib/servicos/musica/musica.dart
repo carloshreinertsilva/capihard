@@ -157,10 +157,12 @@ class Musica {
     try {
       if (fora) {
         unawaited(tocador.pausar());
-      } else if (_tocando != null) {
-        unawaited(tocador.retomar());
-      } else if (_pedida != null) {
-        unawaited(tocar(_pedida!));
+      } else {
+        if (_tocando != null) unawaited(tocador.retomar());
+        // Uma troca de faixa pedida com o jogo fora da tela (a fase que
+        // começa quando o anúncio fecha) só acontece agora.
+        final pedida = _pedida;
+        if (pedida != null && pedida != _tocando) unawaited(tocar(pedida));
       }
     } catch (_) {}
   }
