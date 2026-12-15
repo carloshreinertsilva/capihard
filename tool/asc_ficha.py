@@ -50,6 +50,9 @@ NOTA_COMPRA = (
 )
 NOTAS = """Thank you for reviewing CapiHard. No account, login or setup is needed.
 
+VIDEO
+The attached video was recorded on a physical iPhone: gameplay, the optional help, buying Capi Pro and restoring purchases (sandbox).
+
 HOW TO REACH EVERYTHING (the app follows the device language; change it in Settings > Language)
 1. First launch opens a 4-card introduction. Tap "Skip" (top right). The main menu opens.
 2. Tap "Play". Touch anywhere, tilt your finger, and Capi walks that way. Avoid the spikes, reach the water at the top. Dying is part of the game: Capi comes right back.

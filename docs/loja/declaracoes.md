@@ -66,7 +66,7 @@ estão na lista antes de enviar.
 | 4.3(a), app parecido com outros (CapiBlocks) | notas da revisão contam a origem do jogo; ficha abre com o que ele tem de próprio |
 | 2.1(b), compras não encontradas, duas vezes (CapiBlocks) | "Pular" na introdução, Loja no menu, itens à vista mesmo sem resposta da App Store, espera com limite (`test/loja_sem_resposta_test.dart`) |
 | 3.1.1, Restaurar compras (CapiBlocks) | botão na Loja e nos Ajustes, `AppStore.sync()`, resultado numa janela por cima |
-| 2.1, informações pedidas (Wisp) | as respostas já vão nas notas; falta o **vídeo num iPhone de verdade**, no campo Anexo |
+| 2.1, informações pedidas (Wisp) | as respostas já vão nas notas, e o vídeo num iPhone de verdade está no campo Anexo |
 
 Também conferido: nenhum texto cita outra plataforma (2.3.10), classificação
 13+ como o teto dos anúncios e "Denunciar um anúncio" nos Ajustes (2.5.18),
