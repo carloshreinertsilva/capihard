@@ -47,8 +47,7 @@ Rastreamento: não (anúncios não personalizados). Nada é vinculado à identid
 | Dados de publicidade | Publicidade de terceiros, análise |
 | Dados de falhas, desempenho e outros diagnósticos | Publicidade de terceiros, análise |
 
-Respostas salvas na App Store Connect em 15/12/2026; publicar depende do OK do
-Carlos. Na classificação indicativa,
+Publicado na App Store Connect em 15/12/2026, com o OK do Carlos. Na classificação indicativa,
 as duas perguntas novas (compartilhamento de localização e encontros) estão
 respondidas com "não"; o app continua 13+.
 
