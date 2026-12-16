@@ -4,13 +4,13 @@ import 'motor.dart';
 /// Config no jogo publicado; estes são os padrões.
 class RegrasAnuncio {
   const RegrasAnuncio({
-    this.aCada = 3,
-    this.intervaloMinimo = const Duration(seconds: 150),
-    this.carenciaFases = 5,
-    this.carenciaTempo = const Duration(minutes: 10),
+    this.aCada = 2,
+    this.intervaloMinimo = const Duration(seconds: 100),
+    this.carenciaFases = 4,
+    this.carenciaTempo = const Duration(minutes: 2),
     this.faseSofrida = 30,
     this.ajudasGratisPorDia = 3,
-    this.cortesiasPorDia = 3,
+    this.cortesiasPorDia = 1,
   });
 
   /// Um intervalo a cada tantas fases vencidas.
@@ -56,10 +56,10 @@ class RegrasAnuncio {
 /// As ajudas, liberadas pelo número de mortes na fase. Cada uma custa um
 /// anúncio recompensado (ou uma das grátis do dia, para quem comprou).
 enum Ajuda {
-  fantasma(8),
-  boia(15),
-  lentidao(25),
-  pular(40);
+  fantasma(3),
+  boia(9),
+  lentidao(15),
+  pular(30);
 
   const Ajuda(this.mortes);
 

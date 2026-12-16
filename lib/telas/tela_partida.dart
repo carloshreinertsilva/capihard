@@ -943,7 +943,27 @@ class _TelaPartidaState extends State<TelaPartida>
     ]);
   }
 
+  /// Dobra as laranjas desta vitória com um anúncio recompensado. Enquanto o
+  /// anúncio não fecha, "Próxima fase" espera (_soUmaVez).
+  Future<void> _dobrarLaranjas() => _soUmaVez(() async {
+    final resumo = jogo.rodada[fase.numero];
+    if (resumo == null || resumo.dobrada) return;
+    final ok =
+        !jogo.anuncios.temAnuncios ||
+        await jogo.recompensado(
+          context,
+          tr('Dobrar laranjas'),
+          onde: 'dobrar_laranjas',
+        );
+    if (!ok || resumo.dobrada) return;
+    resumo.dobrada = true;
+    jogo.progresso.laranjas += resumo.laranjas;
+    await jogo.salvar();
+    if (mounted) setState(() {});
+  });
+
   Widget _vitoria() {
+    final resumo = jogo.rodada[fase.numero];
     final (titulo, sub) = p.ajudada
         ? (tr('Passou!'), tr('com ajuda'))
         : p.mortes == 0
@@ -969,6 +989,19 @@ class _TelaPartidaState extends State<TelaPartida>
         sombra: const Color(0xFFA85D00),
         grande: true,
       ),
+      if (resumo != null && resumo.laranjas > 0) ...[
+        const SizedBox(height: 10),
+        Botao(
+          resumo.dobrada
+              ? tr('Laranjas dobradas: +{n}', {'n': resumo.laranjas})
+              : jogo.anuncios.temAnuncios
+              ? tr('Dobrar laranjas (+{n}) com anúncio', {'n': resumo.laranjas})
+              : tr('Dobrar laranjas (+{n})', {'n': resumo.laranjas}),
+          cor: Cores.ajuda,
+          sombra: const Color(0xFF5D4FA0),
+          aoTocar: resumo.dobrada ? null : _dobrarLaranjas,
+        ),
+      ],
       const SizedBox(height: 10),
       BotaoLeve(
         tr('Jogar de novo'),
