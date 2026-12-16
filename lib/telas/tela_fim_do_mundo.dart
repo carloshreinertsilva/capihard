@@ -46,7 +46,10 @@ class _TelaFimDoMundoState extends State<TelaFimDoMundo> with TelaComNome {
     final r = _rodada;
     final mortes = r.values.fold<int>(0, (a, x) => a + x.mortes);
     final seg = r.values.fold<double>(0, (a, x) => a + x.segundos);
-    final laranjas = r.values.fold<int>(0, (a, x) => a + x.laranjas);
+    // Só as que ainda não foram dobradas no cartão de vitória de cada fase.
+    final laranjas = r.values
+        .where((x) => !x.dobrada)
+        .fold<int>(0, (a, x) => a + x.laranjas);
     final per = fs.porMundo;
     final titulo = ultimo
         ? tr('O brejo foi vencido!')

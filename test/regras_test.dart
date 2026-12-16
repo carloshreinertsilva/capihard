@@ -13,7 +13,7 @@ void main() {
 
   bool pode({
     bool semAnuncios = false,
-    int desde = 3,
+    int desde = 2,
     int vencidas = 10,
     int minutos = 20,
     int segundosDesdeAnuncio = 9999,
@@ -28,18 +28,18 @@ void main() {
   );
 
   group('intervalo', () {
-    test('a cada 3 fases vencidas', () {
-      expect(pode(desde: 2), isFalse);
-      expect(pode(desde: 3), isTrue);
+    test('a cada 2 fases vencidas', () {
+      expect(pode(desde: 1), isFalse);
+      expect(pode(desde: 2), isTrue);
     });
-    test('carência: 5 fases e 10 minutos', () {
-      expect(pode(vencidas: 4), isFalse);
-      expect(pode(minutos: 9), isFalse);
-      expect(pode(vencidas: 5, minutos: 10), isTrue);
+    test('carência: 4 fases e 2 minutos', () {
+      expect(pode(vencidas: 3), isFalse);
+      expect(pode(minutos: 1), isFalse);
+      expect(pode(vencidas: 4, minutos: 2), isTrue);
     });
-    test('no mínimo 150 s entre anúncios', () {
-      expect(pode(segundosDesdeAnuncio: 149), isFalse);
-      expect(pode(segundosDesdeAnuncio: 150), isTrue);
+    test('no mínimo 100 s entre anúncios', () {
+      expect(pode(segundosDesdeAnuncio: 99), isFalse);
+      expect(pode(segundosDesdeAnuncio: 100), isTrue);
     });
     test('depois de fase sofrida (30+ mortes) fica para depois', () {
       expect(pode(mortes: 29), isTrue);
@@ -62,20 +62,20 @@ void main() {
 
   group('escada de ajuda', () {
     final f = fases.fases.firstWhere((f) => f.boia != null && !f.chefe);
-    test('liberada por 8, 15, 25 e 40 mortes', () {
+    test('liberada por 3, 9, 15 e 30 mortes', () {
       final p = Partida(f);
       expect(mostrarBotaoAjuda(p), isFalse);
       final liberadas = <int, Ajuda>{};
-      for (var i = 1; i <= 40; i++) {
+      for (var i = 1; i <= 30; i++) {
         p.morrer();
         final a = ajudaLiberadaAgora(p);
         if (a != null) liberadas[i] = a;
       }
       expect(liberadas, {
-        8: Ajuda.fantasma,
-        15: Ajuda.boia,
-        25: Ajuda.lentidao,
-        40: Ajuda.pular,
+        3: Ajuda.fantasma,
+        9: Ajuda.boia,
+        15: Ajuda.lentidao,
+        30: Ajuda.pular,
       });
       expect(mostrarBotaoAjuda(p), isTrue);
     });

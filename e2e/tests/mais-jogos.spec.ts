@@ -58,7 +58,7 @@ test('convite: uma vez por dia, com "Agora não" e "Conhecer"', async ({ page })
 });
 
 test('convite: nunca junto com o anúncio, nem para quem tirou os anúncios', async ({ page }) => {
-  await abrirNoMenu(page, { ...VETERANO, tempoJogo: 900, desdeAnuncio: 2 });
+  await abrirNoMenu(page, { ...VETERANO, tempoJogo: 900, desdeAnuncio: 1 });
   await entrarNaFase(page, 1, 11);
   await vencer(page);
   expect((await estado(page)).convite).toBeNull();

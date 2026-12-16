@@ -275,8 +275,12 @@ class Jogo extends ChangeNotifier {
 }
 
 class ResumoFase {
-  const ResumoFase(this.mortes, this.segundos, this.laranjas, this.ajuda);
+  ResumoFase(this.mortes, this.segundos, this.laranjas, this.ajuda);
   final int mortes, laranjas;
   final double segundos;
   final bool ajuda;
+
+  /// As laranjas desta fase já foram dobradas no cartão de vitória: o fim do
+  /// mundo não as dobra de novo.
+  bool dobrada = false;
 }

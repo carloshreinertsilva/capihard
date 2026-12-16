@@ -11,7 +11,7 @@ test('estatísticas: introdução, fases e ajudas ficam registradas', async ({ p
 
   await tocar(page, /^Jogar/);
   await esperar(page, (e) => e.tela === 'partida', 'partida');
-  await morrer(page, 8);
+  await morrer(page, 3);
   expect(await eventos(page, 'ajuda_oferta')).toEqual([{ evento: 'ajuda_oferta', ajuda: 'fantasma', level: '1' }]);
   await tocar(page, 'Ajuda');
   await tocar(page, 'Caminho da Capi: Assistir anúncio');
@@ -26,7 +26,7 @@ test('estatísticas: introdução, fases e ajudas ficam registradas', async ({ p
   await tocar(page, 'Início');
   await esperar(page, (e) => e.eventos.filter((x) => x.evento === 'level_end').length === 2, 'saiu da fase 2');
   const fins = await eventos(page, 'level_end');
-  expect(fins[0]).toMatchObject({ level: '1', success: '1', fim: 'venceu', ajuda: '1', mortes: 8 });
+  expect(fins[0]).toMatchObject({ level: '1', success: '1', fim: 'venceu', ajuda: '1', mortes: 3 });
   expect(fins[1]).toMatchObject({ level: '2', success: '0', fim: 'saiu', mortes: 0 });
   expect((await eventos(page, 'level_start')).map((e) => e.level)).toEqual(['1', '2']);
 });

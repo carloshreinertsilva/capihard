@@ -50,13 +50,15 @@ encostar na água ou se a boia ficar num lugar perigoso.
 ## Anúncios e compras
 
 - Nunca há banner nem anúncio durante a partida.
-- **Intervalo** (`lib/core/regras.dart`): a cada 3 fases vencidas, só ao tocar
-  em "Próxima fase"; carência de 5 fases e 10 minutos; no mínimo 150 s entre
+- **Intervalo** (`lib/core/regras.dart`): a cada 2 fases vencidas, só ao tocar
+  em "Próxima fase"; carência de 4 fases e 2 minutos; no mínimo 100 s entre
   anúncios; adiado depois de uma fase com 30 mortes ou mais.
 - **Recompensado**: a escada de Ajuda, liberada pelas mortes na fase:
-  Caminho da Capi (8), Boia (15), Lentidão (25), Pular fase (40; o chefe não).
-  Vencer com ajuda não dá a laranja dourada. Também "Dobrar laranjas" no fim
-  do mundo. Assistir a um recompensado zera a contagem do intervalo.
+  Caminho da Capi (3), Boia (9), Lentidão (15), Pular fase (30; o chefe não).
+  Vencer com ajuda não dá a laranja dourada. Também "Dobrar laranjas" no
+  cartão de vitória de cada fase e, no fim do mundo, das que ainda não foram
+  dobradas. Sem vídeo para mostrar, uma ajuda por dia sai de graça. Assistir
+  a um recompensado zera a contagem do intervalo.
 - **Compras** (de uma vez só): "Sem anúncios" (sem intervalo; 3 ajudas grátis
   por dia) e "Capi Pro" (sem intervalo, ajudas à vontade, visuais Noturna e
   Dourada). "Restaurar compras" fica na Loja e nos Ajustes e, no iPhone,
