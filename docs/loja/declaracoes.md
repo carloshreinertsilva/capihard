@@ -9,10 +9,11 @@ o Carlos.
 |---|---|
 | Política de privacidade | https://capihard.vercel.app/privacidade |
 | Anúncios | Sim, contém anúncios |
-| Acesso ao app | Tudo disponível sem login |
+| Detalhes do login (acesso ao app) | Sim, parte é restrita: não há login, mas o Capi Pro é pago (instruções em inglês, "No login - in-app purchases only") |
+| Status de comerciante | Sim, herdado da conta; sem link de Termos de Serviço |
 | Público-alvo | 13 a 15, 16 a 17 e 18 ou mais |
-| Pode atrair crianças sem querer? | Sim (mascote em desenho) |
-| ID de publicidade | Sim: publicidade (AdMob) e análise (Firebase) |
+| Pode atrair crianças sem querer? | Sim (mascote em desenho); em 16/12 o Google não perguntou |
+| ID de publicidade | Sim: publicidade, análise e prevenção de fraudes |
 | Notícias, governo, saúde, finanças | Não |
 
 **Classificação (IARC)**, categoria Jogo, contato@chstech.dev.br:
@@ -20,6 +21,10 @@ violência leve de desenho, sim (a capivara "morre" ao tocar nos espinhos e
 volta na hora, sem sangue nem ferimento); sangue, medo, sexo, linguagem,
 drogas e apostas, não; usuários conversam ou trocam conteúdo, não; mostra a
 localização a outros, não; compras digitais, sim; itens aleatórios, não.
+Nos detalhes da violência: só contra não humanos, ambiente fantástico, estilo de
+desenho, reações irrealistas, frequente e vista de longe, sem sangue, sem animais
+reais. Resultado em 16/12/2026: Brasil 14 anos (por causa das compras) e ESRB
+Livre.
 
 **Segurança dos dados:** coleta e compartilha, sim; criptografado em trânsito,
 sim; o app não tem conta.
@@ -30,9 +35,17 @@ sim; o app não tem conta.
 | Interações no app | Sim | Sim | Publicidade e fraude (AdMob); análise (Firebase) | Não |
 | Registros de falhas e diagnóstico | Sim | Sim | Análise, publicidade, fraude (AdMob) | Não |
 | IDs do dispositivo | Sim | Sim | Publicidade, análise, fraude | Não |
+| Histórico de compras | Sim | Não | Funcionalidade do app e análise (o Firebase registra sozinho) | Não |
 
 As estatísticas do Firebase podem ser desligadas nos Ajustes, mas o AdMob coleta
 os mesmos tipos de dados; por isso a coleta é declarada como obrigatória.
+
+As 11 declarações foram salvas no Play Console em 16/12/2026, com o OK do Carlos,
+ainda sem envio para a revisão do Google.
+
+**Anúncios:** o código aceita até T (adolescentes) em todos os países, e o AdMob
+não bloqueia nada. MA (bebidas, armas, conteúdo sexual) não combina com um app
+13+, então T é o teto.
 
 ## App Store → Privacidade do app
 
