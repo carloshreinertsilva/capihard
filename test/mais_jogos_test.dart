@@ -53,12 +53,14 @@ void main() {
   });
 
   test('no iPhone nenhum jogo leva à Play Store', () {
-    for (final j in JogoCapi.naLoja(iphone: true)) {
-      expect(j.link(iphone: true).host, 'apps.apple.com');
-    }
-    if (JogoCapi.naLoja(iphone: true).isEmpty) {
-      expect(em(jogador(), '2026-12-14', iphone: true), isNull);
-    }
+    expect(
+      JogoCapi.naLoja(iphone: true).map((j) => '${j.link(iphone: true)}'),
+      [
+        'https://apps.apple.com/app/id6845125037',
+        'https://apps.apple.com/app/id6844103334',
+      ],
+    );
+    expect(em(jogador(), '2026-12-14', iphone: true), JogoCapi.capifind);
   });
 
   test('o link da Play leva o pacote e a origem', () {

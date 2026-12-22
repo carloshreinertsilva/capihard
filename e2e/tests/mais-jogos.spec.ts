@@ -22,12 +22,17 @@ test('mais jogos: a folha do menu leva às lojas e às redes', async ({ page }) 
   await expect(page.getByText('Já conhece nossos outros jogos?')).toHaveCount(0);
 });
 
-test('mais jogos: no iPhone só aparecem as redes, sem a Play', async ({ page }) => {
+test('mais jogos: no iPhone só aparecem jogos da App Store, sem a Play', async ({ page }) => {
   await abrirNoMenu(page, VETERANO);
   await comando(page, 'iphone', true);
-  await tocar(page, 'Siga o Capi');
+  await tocar(page, 'Mais jogos');
   await expect(page.getByRole('button', { name: 'Instagram' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Baixar/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Baixar/ })).toHaveCount(2);
+  for (const j of ['CapiFind!', 'CapiWisp!']) await tocar(page, `${j}: Baixar`);
+  expect(await links(page)).toEqual([
+    'https://apps.apple.com/app/id6845125037',
+    'https://apps.apple.com/app/id6844103334',
+  ]);
   await tocar(page, 'Fechar');
   await entrarNaFase(page, 1, 11);
   await vencer(page);
