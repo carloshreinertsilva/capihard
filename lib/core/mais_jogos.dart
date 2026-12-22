@@ -3,11 +3,10 @@ import 'progresso.dart';
 /// Os outros jogos do Capi, para o "Mais jogos" e o cartão de convite.
 enum JogoCapi {
   capiblocks('CapiBlocks', 'com.capiblocks.app'),
-  capifind('CapiFind!', 'com.capifind.app'),
-  capiwisp('CapiWisp!', 'br.dev.chstech.wisp');
+  capifind('CapiFind!', 'com.capifind.app', idAppStore: '6845125037'),
+  capiwisp('CapiWisp!', 'br.dev.chstech.wisp', idAppStore: '6844103334');
 
-  // O id entra quando o jogo sair na App Store.
-  // ignore: unused_element_parameter
+  // O CapiBlocks ainda não está na App Store: o id entra quando sair.
   const JogoCapi(this.nome, this.pacote, {this.idAppStore});
   final String nome, pacote;
 
