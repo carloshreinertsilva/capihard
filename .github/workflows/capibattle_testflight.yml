@@ -1,0 +1,160 @@
+# Envia o CapiBattle! (outro jogo da casa) ao TestFlight com as chaves da Apple que já estão neste repositório.
+# Não mexe no CapiHard. O projeto do Xcode vem pronto e criptografado do repositório "capibattle"; aqui o Mac só
+# compila, assina e envia. Só roda à mão: Actions -> "CapiBattle: TestFlight" -> Run workflow.
+#   registrar  = registra com.capibattle.app na Apple e diz se o app já existe no App Store Connect
+#   conferir   = compila sem assinar
+#   testflight = compila, assina e envia
+name: 'CapiBattle: TestFlight'
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'registrar = identificador na Apple; conferir = compila sem assinar; testflight = compila, assina e envia'
+        type: choice
+        options: [registrar, conferir, testflight]
+        default: registrar
+      maquina:
+        description: 'o envio pede xcode-27; macos-26 serve para conferir quando a outra está sem vaga'
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capibattle-testflight
+  cancel-in-progress: false
+
+jobs:
+  registrar:
+    if: ${{ inputs.acao == 'registrar' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tool/capibattle
+      - env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/venv/bin/python" tool/capibattle/asc_assinatura.py registrar
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+  ios:
+    if: ${{ inputs.acao != 'registrar' }}
+    runs-on: ${{ inputs.maquina }}
+    timeout-minutes: 60
+    env:
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASSINATURA: ${{ github.workspace }}/../assinatura
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tool/capibattle
+      - name: Versão do Xcode
+        run: |
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "SDK do iOS $SDK"
+          [ "${{ inputs.acao }}" = conferir ] || [ "${SDK%%.*}" -ge 27 ] || { echo "::error::O envio pede o SDK do iOS 27 ou mais novo"; exit 1; }
+      - name: Projeto do Xcode feito no PC
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJETO_SENHA: ${{ secrets.CAPIBATTLE_PROJETO_SENHA }}
+        run: |
+          set -o pipefail
+          test -n "$PROJETO_SENHA" || { echo "::error::Falta o secret CAPIBATTLE_PROJETO_SENHA"; exit 1; }
+          gh release download projeto-ios -R carloshreinertsilva/capibattle -p projeto-ios.bin -D "$RUNNER_TEMP"
+          mkdir xcode
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:PROJETO_SENHA -in "$RUNNER_TEMP/projeto-ios.bin" | tar -xz -C xcode
+          rm "$RUNNER_TEMP/projeto-ios.bin"
+          # o Windows não guarda a permissão de execução
+          find xcode -name '*.sh' -exec chmod +x {} +
+          find xcode/Il2CppOutputProject -path '*deploy*' -type f -exec chmod +x {} +
+          plutil -replace ITSAppUsesNonExemptEncryption -bool NO xcode/Info.plist
+          plutil -replace CFBundleDevelopmentRegion -string pt-BR xcode/Info.plist
+          plutil -replace CFBundleVersion -string "$(date -u +%y%m%d%H%M)" xcode/Info.plist
+      - if: ${{ inputs.acao == 'conferir' }}
+        name: Compila sem assinar
+        run: |
+          set -o pipefail
+          xcodebuild build -project xcode/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+            -configuration Release -destination 'generic/platform=iOS' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 \
+            || { grep -E "error:|ld: " build.log | head -40; tail -40 build.log; exit 1; }
+          tail -3 build.log; du -sh dd/Build/Products/Release-iphoneos/*.app
+      - if: ${{ inputs.acao == 'testflight' }}
+        name: Chave da API do App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$ASC_ISSUER_ID" && test -n "$ASC_KEY_ID" && test -n "$ASC_KEY_P8" \
+            || { echo "::error::Faltam os secrets ASC_ISSUER_ID, ASC_KEY_ID ou ASC_KEY_P8"; exit 1; }
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+      - if: ${{ inputs.acao == 'testflight' }}
+        name: Certificado e perfil do envio
+        run: $RUNNER_TEMP/venv/bin/python tool/capibattle/asc_assinatura.py criar "$ASSINATURA"
+      - if: ${{ inputs.acao == 'testflight' }}
+        name: Chaveiro temporário
+        run: |
+          KC="$RUNNER_TEMP/assinatura.keychain-db"
+          SENHA=$(openssl rand -hex 24)
+          /usr/bin/openssl x509 -inform der -in "$ASSINATURA/cert.der" -out "$ASSINATURA/cert.pem"
+          # The system's LibreSSL writes a .p12 the keychain can read.
+          /usr/bin/openssl pkcs12 -export -inkey "$ASSINATURA/key.pem" -in "$ASSINATURA/cert.pem" \
+            -out "$ASSINATURA/cert.p12" -passout "pass:$SENHA"
+          security create-keychain -p "$SENHA" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$SENHA" "$KC"
+          security import "$ASSINATURA/cert.p12" -k "$KC" -P "$SENHA" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$SENHA" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$ASSINATURA/key.pem" "$ASSINATURA/cert.p12"
+          UUID=$(security cms -D -i "$ASSINATURA/perfil.mobileprovision" | plutil -extract UUID raw -)
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+                   "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"
+            cp "$ASSINATURA/perfil.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          sed -i '' -e "s/00000000-0000-0000-0000-00000000c1c1/$UUID/g" \
+            -e 's/"iPhone Distribution"/"Apple Distribution"/g' -e 's/CODE_SIGN_STYLE = Automatic/CODE_SIGN_STYLE = Manual/g' \
+            xcode/Unity-iPhone.xcodeproj/project.pbxproj
+          security find-identity -v -p codesigning "$KC"
+      - if: ${{ inputs.acao == 'testflight' }}
+        name: Arquivo do Xcode (assinado)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project xcode/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath saida/CapiBattle.xcarchive PROVISIONING_PROFILE_SPECIFIER_APP="CapiBattle CI" COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 \
+            || { grep -E "error:|ld: " build.log | head -40; tail -40 build.log; exit 1; }
+          tail -3 build.log
+      - if: ${{ inputs.acao == 'testflight' }}
+        name: Envia ao App Store Connect
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath saida/CapiBattle.xcarchive \
+            -exportOptionsPlist tool/capibattle/ExportOptions.plist \
+            -exportPath saida/ipa \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Revoga o certificado e apaga as chaves
+        if: ${{ always() && inputs.acao == 'testflight' }}
+        run: |
+          if [ -x "$RUNNER_TEMP/venv/bin/python" ] && [ -f "$RUNNER_TEMP/AuthKey.p8" ]; then
+            "$RUNNER_TEMP/venv/bin/python" tool/capibattle/asc_assinatura.py revogar "$ASSINATURA" || true
+          fi
+          security delete-keychain "$RUNNER_TEMP/assinatura.keychain-db" 2>/dev/null || true
+          rm -rf "$ASSINATURA" "$RUNNER_TEMP/AuthKey.p8"
