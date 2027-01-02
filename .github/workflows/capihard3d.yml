@@ -102,6 +102,23 @@ jobs:
           plutil -replace ITSAppUsesNonExemptEncryption -bool NO xcode/Info.plist
           plutil -replace CFBundleDevelopmentRegion -string pt-BR xcode/Info.plist
           plutil -replace CFBundleVersion -string "$(date -u +%y%m%d%H%M)" xcode/Info.plist
+      - name: Bibliotecas do iPhone (anúncios e consentimento)
+        run: |
+          set -o pipefail
+          command -v pod > /dev/null || brew install --quiet cocoapods
+          pod --version
+          cd xcode
+          # só o endereço rápido: a cópia inteira do catálogo pelo git leva vários minutos
+          sed -i '' "/github.com\/CocoaPods\/Specs/d" Podfile
+          # as bibliotecas pedem iOS 12, e o Xcode 27 só aceita do 15 em diante
+          {
+            echo "post_install do |i|"
+            echo "  i.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' } }"
+            echo "end"
+          } >> Podfile
+          cat Podfile
+          pod install 2>&1 | tail -15
+          test -d Unity-iPhone.xcworkspace
       - name: Chave da API do App Store Connect
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -142,7 +159,7 @@ jobs:
       - name: Arquivo do Xcode (assinado)
         run: |
           set -o pipefail
-          xcodebuild archive -project xcode/Unity-iPhone.xcodeproj -scheme Unity-iPhone \
+          xcodebuild archive -workspace xcode/Unity-iPhone.xcworkspace -scheme Unity-iPhone \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath saida/CapiHard.xcarchive PROVISIONING_PROFILE_SPECIFIER_APP="CapiHard CI" COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 \
             || { grep -E "error:|ld: " build.log | head -40; tail -40 build.log; exit 1; }
