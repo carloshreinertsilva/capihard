@@ -110,6 +110,12 @@ jobs:
           cd xcode
           # só o endereço rápido: a cópia inteira do catálogo pelo git leva vários minutos
           sed -i '' "/github.com\/CocoaPods\/Specs/d" Podfile
+          # as bibliotecas pedem iOS 12, e o Xcode 27 só aceita do 15 em diante
+          {
+            echo "post_install do |i|"
+            echo "  i.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' } }"
+            echo "end"
+          } >> Podfile
           cat Podfile
           pod install 2>&1 | tail -15
           test -d Unity-iPhone.xcworkspace
